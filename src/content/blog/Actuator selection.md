@@ -1,14 +1,14 @@
 ---
 title: "What came first the torque or the actuator?"
-date: 2026-09-14
+date: 2026-10-19
 description: "Actuator sizing and selection"
 tags: ["Robotics", "Hardware"]
-draft: true
+draft: false
 ---
 
 How do you know whether your selection of actuators is suitable? When we build robots we are spoilt by choice of actuators, there are so many different kinds with differing strengths and weaknesses.
 
-## First section
+## The Selection Approach
 
 For the robotic legs I want to have human like capabilities, walking, jumping and self stabilising. It is essential that the system can deliver high torque over short time intervals while maintaining mechanical compliance. This makes sense when we consider human mobility, our hips and knees absorb the majority of the reaction force during walking and also produce the torque to walk, jump and catch ourselves with.
 
