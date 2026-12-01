@@ -11,36 +11,31 @@ const springPost = allPosts.some((p) => p.id === 'series-elastic-knee') ? '/blog
 const link = (label) => social.find((s) => s.label === label)?.href;
 const isExternal = (href) => href.startsWith('http');
 ---
-<Base page="home" wide>
-  <section class="hero" slot="hero" aria-label="Introduction">
-    <div class="wrap">
+<Base wide>
+  <!-- ── Hero: name + intro beside the walking legs ─────────────────────── -->
+  <section class="home-hero">
+    <div class="home-intro">
       <span class="label">{site.tagline}</span>
       <h1>{site.title}</h1>
-    </div>
-  </section>
-
-  <!-- ── About ──────────────────────────────────────────────────────────── -->
-  <section class="section about-grid">
-    <div>
-    <div class="intro-text">
-      <p>
-        <em>Building.</em> I'm a mechanical engineering student at ETH Zürich. I was the
-        mechanical lead on ORBIT, a four-armed humanoid robot built for microgravity, where I
-        designed the torso and hip.
-      </p>
-      <p>
-        <em>Now.</em> For my bachelor thesis I'm making a humanoid walk on its own two legs:
-        HELIOS, hybrid tendon-driven legs with a series-elastic knee.
-      </p>
-    </div>
-    <div class="cta-row">
-      <a class="primary" href="#projects">Projects →</a>
-      <a href="/blog">RoboBlog</a>
-      <a href="/cv">CV</a>
-      <a href={link('Email')}>Email</a>
-      <a href={link('GitHub')} rel="me noopener">GitHub ↗</a>
-      <a href={link('LinkedIn')} rel="me noopener">LinkedIn ↗</a>
-    </div>
+      <div class="intro-text">
+        <p>
+          <em>Building.</em> I'm a mechanical engineering student at ETH Zürich. I was the
+          mechanical lead on ORBIT, a four-armed humanoid robot built for microgravity, where I
+          designed the torso and hip.
+        </p>
+        <p>
+          <em>Now.</em> For my bachelor thesis I'm making a humanoid walk on its own two legs:
+          HELIOS, hybrid tendon-driven legs with a series-elastic knee. These ones →
+        </p>
+      </div>
+      <div class="cta-row">
+        <a class="primary" href="#projects">Projects →</a>
+        <a href="/blog">RoboBlog</a>
+        <a href="/cv">CV</a>
+        <a href={link('Email')}>Email</a>
+        <a href={link('GitHub')} rel="me noopener">GitHub ↗</a>
+        <a href={link('LinkedIn')} rel="me noopener">LinkedIn ↗</a>
+      </div>
     </div>
     <LegWalker springPost={springPost} />
   </section>

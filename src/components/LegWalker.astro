@@ -2,7 +2,7 @@
 // HELIOS legs drawn from text glyphs, walking in place.
 // Hover a subsystem to highlight it, click (or tap a chip) to open its panel.
 // The texts live in `subsystems` below: edit freely.
-const { springPost } = Astro.props; // link to the spring post if it is published
+const { springPost, palette = 'fusion' } = Astro.props; // spring post link (if published); colour palette name
 
 const subsystems = [
   {
@@ -56,7 +56,7 @@ const subsystems = [
   },
 ];
 ---
-<div class="leg-walker" data-leg-walker>
+<div class="leg-walker" data-leg-walker data-palette={palette}>
   <canvas aria-label="HELIOS robot legs drawn from text symbols, walking in place. Use the buttons below to read about each subsystem."></canvas>
 
   <aside class="leg-panel" hidden aria-live="polite">
@@ -79,19 +79,12 @@ const subsystems = [
 </div>
 
 <style>
-  .leg-walker {
-    position: relative;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-soft);
-    overflow: hidden;
-  }
-  canvas { display: block; width: 100%; height: clamp(380px, 52vh, 500px); cursor: default; touch-action: pan-y; }
-  canvas.pointing { cursor: pointer; }
+  .leg-walker { position: relative; }
+  canvas { display: block; width: 100%; height: clamp(440px, 72vh, 660px); cursor: grab; touch-action: pan-y; user-select: none; }
 
   .leg-bar {
     display: flex; gap: 0.75rem; align-items: center; justify-content: space-between;
-    padding: 0.6rem 0.75rem; border-top: 1px solid var(--border);
+    padding: 0.6rem 0; border-top: 1px solid var(--border);
   }
   .leg-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .leg-bar button {
@@ -100,16 +93,18 @@ const subsystems = [
     border: 1px solid var(--border); border-radius: 999px;
     padding: 0.2rem 0.6rem; cursor: pointer;
   }
-  .leg-bar button:hover, .leg-bar button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+  .leg-bar button:hover, .leg-bar button[aria-pressed='true'] { color: var(--leg-hi, var(--accent)); border-color: var(--leg-hi, var(--accent)); }
   .leg-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .leg-pause { flex: none; }
 
+  .leg-panel[data-side='left'] { border-left-width: 1px; border-right: 3px solid var(--leg-hi, var(--accent)); }
   .leg-panel {
-    position: absolute; top: 0.75rem; right: 0.75rem;
-    width: min(19rem, calc(100% - 1.5rem));
+    position: absolute; top: 0.75rem; left: 0.75rem;
+    width: min(18rem, calc(100% - 1.5rem));
+    z-index: 2;
     background: color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter: blur(6px);
-    border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border: 1px solid var(--border); border-left: 3px solid var(--leg-hi, var(--accent));
     border-radius: var(--radius);
     padding: 0.9rem 1rem 1rem;
     box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
@@ -129,14 +124,16 @@ const subsystems = [
   .leg-close:hover { color: var(--accent); }
 
   @media (max-width: 560px) {
-    .leg-panel { top: auto; bottom: 3.6rem; right: 0.5rem; left: 0.5rem; width: auto; }
+    .leg-panel { top: auto !important; bottom: 0.5rem; right: 0.5rem; left: 0.5rem !important; width: auto; }
   }
 </style>
 
 <script>
   type Sub = 'hip' | 'transmission' | 'knee' | 'springs' | 'ankle' | 'frame' ;
   type Frame = 'pelvis' | 'thigh' | 'shank' | 'foot';
-  interface P { x: number; y: number; z: number; frame: Frame; side: number; sub: Sub; glyphs: string; }
+  type Kind = 'frame' | 'actuator' | 'tendon' | 'spring' | 'drum';
+  interface P { x: number; y: number; z: number; frame: Frame; side: number; sub: Sub; glyphs: string; kind: Kind; }
+  let K: Kind = 'frame'; // part kind for the points added next (sets their colour)
 
   // Glyph sets per subsystem, ordered far → near.
   const GLYPHS: Record<Sub, string> = {
@@ -148,6 +145,31 @@ const subsystems = [
     frame: '.:-=+',
   };
 
+  // ── Colour palettes: pick with data-palette on the component or ?palette= in the URL
+  type Pal = Record<Kind | 'hi', string>;
+  const PALETTES: Record<string, { light: Pal; dark: Pal }> = {
+    // like the Fusion renders: rust frames, grey actuators
+    fusion: {
+      light: { frame: '#b4441b', actuator: '#77736b', tendon: '#2b2c2f', spring: '#2f6db5', drum: '#3c3d40', hi: '#1f5fd6' },
+      dark:  { frame: '#e0714a', actuator: '#a9a59c', tendon: '#e9e8e4', spring: '#7fb0f0', drum: '#cfcdc7', hi: '#6fa8ff' },
+    },
+    // drawing-office blue frames, amber actuators
+    blueprint: {
+      light: { frame: '#2a5b9c', actuator: '#d0861a', tendon: '#1c1d20', spring: '#1b8f7a', drum: '#3d4250', hi: '#c2361b' },
+      dark:  { frame: '#7aa7e6', actuator: '#f0ad48', tendon: '#eceae4', spring: '#5cd0b5', drum: '#c9ccd6', hi: '#ff7a59' },
+    },
+    // calm: graphite frames, orange actuators (the site accent)
+    graphite: {
+      light: { frame: '#8d8f94', actuator: '#c4501f', tendon: '#202124', spring: '#202124', drum: '#55575c', hi: '#1f5fd6' },
+      dark:  { frame: '#6d7076', actuator: '#f0845a', tendon: '#e9e8e4', spring: '#e9e8e4', drum: '#b5b6ba', hi: '#6fa8ff' },
+    },
+    // high-energy: green frames, magenta actuators
+    neon: {
+      light: { frame: '#1f8a5b', actuator: '#c42b7a', tendon: '#1c1d20', spring: '#d08a00', drum: '#3a3c40', hi: '#2350d8' },
+      dark:  { frame: '#4fd49a', actuator: '#ff6fb5', tendon: '#ecebe6', spring: '#ffc845', drum: '#c8cacf', hi: '#7ea4ff' },
+    },
+  };
+
   // ── Geometry, in metres, from the V1 leg (rounded) ──────────────────────
   // Frame: x forward, y down, z lateral (side −1 = left leg on screen).
   const THIGH = 0.46;   // hip pitch axis → knee axis
@@ -157,8 +179,9 @@ const subsystems = [
   function buildLeg(side: number): P[] {
     const pts: P[] = [];
     const zc = side * SIDE;
+    K = 'frame';
     const add = (frame: Frame, sub: Sub, x: number, y: number, z: number) =>
-      pts.push({ x, y, z, frame, side, sub, glyphs: GLYPHS[sub] });
+      pts.push({ x, y, z, frame, side, sub, glyphs: GLYPHS[sub], kind: K });
 
     // disc with its axis along 'x' | 'y' | 'z'; a few spokes so rotation is visible
     const disc = (frame: Frame, sub: Sub, cx: number, cy: number, cz: number, r: number, w: number, axis: 'x' | 'y' | 'z', n: number) => {
@@ -194,11 +217,14 @@ const subsystems = [
     };
 
     // ── Hip: pitch actuator outboard, roll actuator above, link up to the pelvis bracket
+    K = 'actuator';
     disc('pelvis', 'hip', 0, 0, zc + side * 0.075, 0.058, 0.05, 'z', 48);
-    disc('pelvis', 'hip', 0, -0.075, zc - side * 0.01, 0.048, 0.045, 'x', 36);
+    disc('pelvis', 'hip', -0.045, -0.075, zc - side * 0.01, 0.048, 0.045, 'x', 36); // roll AKE90, body behind the hip
+    K = 'frame';
     line('pelvis', 'hip', 0.0, -0.12, 0.0, -0.17, zc - side * 0.02, 5, zc - side * 0.06);
 
     // ── Thigh: two plates with lightening holes
+    K = 'frame';
     const plate = [[-0.05, -0.05], [0.05, -0.05], [0.07, 0.17], [0.05, THIGH + 0.02], [-0.05, THIGH + 0.02], [-0.075, 0.17]];
     for (const dz of [-0.045, 0.045]) {
       poly('thigh', 'frame', plate, zc + dz);
@@ -209,42 +235,55 @@ const subsystems = [
     }
 
     // ── Transmission: knee motor inboard, helical capstan between the plates, tendons down to the knee drum
+    K = 'actuator';
     disc('thigh', 'transmission', 0, 0.13, zc - side * 0.075, 0.055, 0.045, 'z', 44);
+    K = 'drum';
     helix('thigh', 'transmission', 0, 0.13, zc, 0.034, 0.07, 6, 'z', 70);
+    K = 'tendon';
     line('thigh', 'transmission', 0.034, 0.13, 0.055, THIGH, zc - 0.012, 22);
     line('thigh', 'transmission', -0.034, 0.13, -0.055, THIGH, zc + 0.012, 22);
 
     // ── Ankle actuators (two AK10s) + their tendons past the knee
+    K = 'actuator';
     disc('thigh', 'ankle', 0.0, 0.2, zc - side * 0.085, 0.042, 0.035, 'z', 34);
     disc('thigh', 'ankle', -0.005, 0.27, zc + side * 0.085, 0.042, 0.035, 'z', 34);
+    K = 'tendon';
     line('thigh', 'ankle', 0.035, 0.2, 0.02, THIGH, zc - side * 0.03, 14);
     line('thigh', 'ankle', -0.03, 0.27, -0.02, THIGH, zc + side * 0.03, 12);
 
     // ── Knee drum: turns with the shank, so its spokes rotate
+    K = 'drum';
     disc('shank', 'knee', 0, 0, zc, 0.058, 0.05, 'z', 56);
 
     // ── Shank: narrow I-beam
+    K = 'frame';
     for (const dz of [-0.02, 0.02]) {
       line('shank', 'frame', 0.02, 0.06, 0.016, SHANK - 0.02, zc + dz, 20);
       line('shank', 'frame', -0.02, 0.06, -0.016, SHANK - 0.02, zc + dz, 20);
     }
 
     // ── Tendons from the drum to the spring links (front: extensor, back: flexor)
+    K = 'tendon';
     line('shank', 'transmission', 0.058, 0, 0.045, 0.1, zc, 9);
     line('shank', 'transmission', -0.058, 0, -0.045, 0.16, zc, 12);
 
     // ── Spring links: housing cylinder + coil, on the shank front and back
     for (const [x, y0, dz] of [[0.045, 0.1, -0.03], [-0.045, 0.16, 0.03]] as const) {
+      K = 'spring';
       helix('shank', 'springs', x, y0 + 0.055, zc + dz, 0.017, 0.11, 6, 'y', 32);
       for (const yy of [y0, y0 + 0.11]) disc('shank', 'springs', x, yy, zc + dz, 0.021, 0.004, 'y', 14);
+      K = 'frame';
       line('shank', 'springs', x + 0.021, y0, x + 0.021, y0 + 0.11, zc + dz, 6);
       line('shank', 'springs', x - 0.021, y0, x - 0.021, y0 + 0.11, zc + dz, 6);
     }
 
     // ── Ankle tendons down the shank, pulley, and the roller cup that is the foot for now
+    K = 'tendon';
     line('shank', 'ankle', 0.012, 0, 0.012, SHANK, zc - side * 0.03, 16);
     line('shank', 'ankle', -0.012, 0, -0.012, SHANK, zc + side * 0.03, 16);
+    K = 'drum';
     disc('foot', 'ankle', 0, 0, zc, 0.028, 0.035, 'z', 26);
+    K = 'frame';
     disc('foot', 'ankle', 0, 0.035, zc, 0.024, 0.06, 'z', 26);
 
     return pts;
@@ -253,7 +292,7 @@ const subsystems = [
   function buildPelvis(): P[] {
     // flat bracket across both hips
     const pts: P[] = [];
-    const add = (x: number, y: number, z: number) => pts.push({ x, y, z, frame: 'pelvis', side: 0, sub: 'hip', glyphs: GLYPHS.hip });
+    const add = (x: number, y: number, z: number) => pts.push({ x, y, z, frame: 'pelvis', side: 0, sub: 'hip', glyphs: GLYPHS.hip, kind: 'frame' });
     const Z = SIDE + 0.03;
     for (let i = 0; i <= 30; i++) {
       const z = -Z + (2 * Z * i) / 30;
@@ -291,24 +330,31 @@ const subsystems = [
     const chips = [...root.querySelectorAll<HTMLButtonElement>('.leg-chips button')];
     const pauseBtn = root.querySelector<HTMLButtonElement>('.leg-pause')!;
     const data: any[] = JSON.parse(root.querySelector('[data-leg-data]')!.textContent || '[]');
+    const paletteName = new URLSearchParams(location.search).get('palette') || root.dataset.palette || 'fusion';
+    const palette = PALETTES[paletteName] ?? PALETTES.fusion;
 
     const model = [...buildPelvis(), ...buildLeg(-1), ...buildLeg(1)];
-    const screen = model.map(() => ({ x: 0, y: 0, z: 0, a: 0, g: '', sub: 'frame' as Sub }));
+    const screen = model.map(() => ({ x: 0, y: 0, z: 0, a: 0, g: '', sub: 'frame' as Sub, kind: 'frame' as Kind }));
     const order = model.map((_, i) => i);
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     let paused = reduce.matches, visible = true;
     let w = 0, h = 0, t = 0, last: number | null = null, raf = 0;
-    let hover: Sub | null = null, selected: Sub | null = null;
-    const pointer = { x: -1e4, y: -1e4, inside: false, tx: 0, ty: 0, sx: 0, sy: 0 };
-    let colors = { ink: '#000', muted: '#888', accent: '#c40', bg: '#fff' };
+    let hover: Sub | null = null, pinned: Sub | null = null, shown: Sub | null = null;
+    let overPanel = false, hideTimer = 0;
+    const pointer = { x: -1e4, y: -1e4, inside: false };
 
+    // camera: drag to orbit, with a little momentum; double-click resets
+    const HOME = { yaw: -Math.PI / 2 + 0.3, pitch: 0.16 };
+    const cam = { yaw: HOME.yaw, pitch: HOME.pitch, vy: 0, vp: 0 };
+    const drag = { on: false, moved: 0, x: 0, y: 0, id: -1 };
+
+    let colors = { muted: '#888', bg: '#fff', pal: palette.light };
     const readColors = () => {
       const cs = getComputedStyle(document.documentElement);
-      colors = {
-        ink: cs.getPropertyValue('--text').trim(), muted: cs.getPropertyValue('--text-muted').trim(),
-        accent: cs.getPropertyValue('--accent').trim(), bg: cs.getPropertyValue('--bg-soft').trim(),
-      };
+      const dark = document.documentElement.dataset.theme === 'dark';
+      colors = { muted: cs.getPropertyValue('--text-muted').trim(), bg: cs.getPropertyValue('--bg').trim(), pal: dark ? palette.dark : palette.light };
+      root.style.setProperty('--leg-hi', colors.pal.hi);
     };
     readColors();
     new MutationObserver(() => { readColors(); requestDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -327,6 +373,13 @@ const subsystems = [
 
     function requestDraw() { if (!raf) raf = requestAnimationFrame(draw); }
 
+    // centre of a subsystem on screen, for placing the panel next to it
+    function centroid(sub: Sub) {
+      let x = 0, y = 0, n = 0;
+      for (const s of screen) if (s.sub === sub) { x += s.x; y += s.y; n++; }
+      return n ? { x: x / n, y: y / n } : { x: w / 2, y: h / 2 };
+    }
+
     function draw(now: number) {
       raf = 0;
       if (!w) return;
@@ -334,25 +387,23 @@ const subsystems = [
       if (running && last !== null) t += Math.min(now - last, 60) / 1000;
       last = running ? now : null;
 
-      // ease the camera towards the pointer
-      pointer.sx += (pointer.tx - pointer.sx) * 0.06;
-      pointer.sy += (pointer.ty - pointer.sy) * 0.06;
+      if (!drag.on) {
+        cam.yaw += cam.vy; cam.pitch += cam.vp;
+        cam.vy *= 0.92; cam.vp *= 0.92;
+      }
+      cam.pitch = Math.max(-0.6, Math.min(0.9, cam.pitch));
 
       const cycle = 1.7; // seconds per stride
       const phase = (t / cycle) * Math.PI * 2;
       const legs = { [-1]: legPose(phase), [1]: legPose(phase + Math.PI) } as Record<number, ReturnType<typeof legPose>>;
       const groundY = THIGH + SHANK + 0.06;
-      const lift = groundY - Math.max(legs[-1].footBottom, legs[1].footBottom); // keep the stance foot on the ground
+      const lift = groundY - Math.max(legs[-1].footBottom, legs[1].footBottom); // stance foot stays on the ground
 
-      // front three-quarter view, like the CAD screenshot; the pointer turns it
-      const yaw = -Math.PI / 2 + 0.3 + Math.sin(t * 0.25) * 0.06 + pointer.sx * 0.45;
-      const pitch = 0.16 + pointer.sy * 0.15;
-      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const scale = Math.min(h * 0.66, w * 1.05);
-      const ox = w * 0.5, oy = h * 0.44;
-
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const scale = Math.min(h * 0.68, w * 1.05);
+      const ox = w * 0.5, oy = h * 0.46;
       const project = (x: number, y: number, z: number) => {
-        const yc = y - 0.36; // middle of pelvis-to-foot
+        const yc = y - 0.36;
         const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
         const y2 = yc * cp - z1 * sp, z2 = yc * sp + z1 * cp;
         const persp = 3.6 / (3.6 + z2);
@@ -360,26 +411,23 @@ const subsystems = [
       };
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, w, h);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
-      // treadmill ground: dots that scroll backwards at roughly walking speed
+      // treadmill ground
       ctx.font = `500 ${w < 560 ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
       const speed = 0.36 * 2 * THIGH * 0.9 / cycle;
+      ctx.fillStyle = colors.muted;
       for (let row = 0; row < 3; row++) {
         const z = (row - 1) * SIDE;
         for (let i = -14; i <= 14; i++) {
-          let x = i * 0.06 - ((t * speed) % 0.06);
+          const x = i * 0.06 - ((t * speed) % 0.06);
           const p = project(x, groundY + lift, z);
-          const edge = 1 - Math.abs(i) / 15;
-          ctx.globalAlpha = 0.35 * edge;
-          ctx.fillStyle = colors.muted;
+          ctx.globalAlpha = 0.35 * (1 - Math.abs(i) / 15);
           ctx.fillText(i % 4 === 0 ? '+' : '·', p.x, p.y);
         }
       }
 
-      // place every glyph
-      const influenceR = Math.min(w, h) * 0.16;
+      const influenceR = Math.min(w, h) * 0.14;
       for (let i = 0; i < model.length; i++) {
         const m = model[i];
         let x = m.x, y = m.y;
@@ -390,90 +438,144 @@ const subsystems = [
           else { const r = rot(m.x, m.y, L.hip + L.knee + L.ankle); x = L.anklePos.x + r.x; y = L.anklePos.y + r.y; }
         }
         const p = project(x, y + lift, m.z);
-        // a gentle push away from the cursor
         const dx = p.x - pointer.x, dy = p.y - pointer.y, d = Math.hypot(dx, dy) || 1;
-        const push = pointer.inside ? Math.exp(-(d * d) / (influenceR * influenceR)) * 7 : 0;
+        const push = pointer.inside && !drag.on ? Math.exp(-(d * d) / (influenceR * influenceR)) * 5 : 0;
         const s = screen[i];
-        s.x = p.x + (dx / d) * push; s.y = p.y + (dy / d) * push; s.z = p.z; s.sub = m.sub;
+        s.x = p.x + (dx / d) * push; s.y = p.y + (dy / d) * push; s.z = p.z; s.sub = m.sub; s.kind = m.kind;
         const depth = Math.min(1, Math.max(0, (0.3 - p.z) / 0.6));
         s.g = m.glyphs[Math.min(m.glyphs.length - 1, Math.round(depth * (m.glyphs.length - 1)))];
         s.a = 0.45 + depth * 0.55;
       }
 
-      // hover: nearest selectable glyph within reach
-      let best: Sub | null = null, bestD = 22;
-      if (pointer.inside) for (const s of screen) {
+      // hover: nearest selectable glyph
+      let best: Sub | null = null, bestD = 20;
+      if (pointer.inside && !drag.on) for (const s of screen) {
         if (s.sub === 'frame') continue;
         const d = Math.hypot(s.x - pointer.x, s.y - pointer.y);
         if (d < bestD) { bestD = d; best = s.sub; }
       }
-      if (best !== hover) { hover = best; canvas.classList.toggle('pointing', !!hover); }
-      const focus = hover ?? selected;
+      if (best !== hover) { hover = best; onHoverChange(); }
+      canvas.style.cursor = drag.on ? 'grabbing' : hover ? 'pointer' : 'grab';
+      const focus = hover ?? pinned ?? (overPanel ? shown : null);
 
       order.sort((a, b) => screen[b].z - screen[a].z);
-      const fs = w < 560 ? 9 : 11;
-      ctx.font = `600 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `600 ${w < 560 ? 9 : 11}px "JetBrains Mono", ui-monospace, monospace`;
       for (const i of order) {
         const s = screen[i];
         const on = focus && s.sub === focus;
-        ctx.globalAlpha = focus && !on ? s.a * 0.35 : s.a;
-        ctx.fillStyle = on ? colors.accent : s.sub === 'frame' ? colors.muted : colors.ink;
+        ctx.globalAlpha = focus && !on ? s.a * 0.28 : s.a;
+        ctx.fillStyle = on ? colors.pal.hi : colors.pal[s.kind];
         ctx.fillText(s.g, s.x, s.y);
       }
 
-      // captions
+      // legend + caption
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
       ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+      let lx = 14;
+      for (const [k, label] of [['frame', 'FRAME'], ['actuator', 'ACTUATOR'], ['tendon', 'TENDON'], ['spring', 'SPRING'], ['drum', 'DRUM']] as const) {
+        ctx.fillStyle = colors.pal[k]; ctx.fillText('■', lx, 16); ctx.fillStyle = colors.muted; ctx.fillText(label, lx + 11, 16);
+        lx += 22 + ctx.measureText(label).width;
+      }
       ctx.fillStyle = colors.muted;
-      ctx.fillText('HELIOS · LEG V1 · WALK CYCLE', 14, h - 26);
-      ctx.fillStyle = colors.accent;
-      ctx.fillText(hover ? `● ${data.find((d) => d.id === hover)?.name.toUpperCase()} · CLICK TO OPEN` : '◎ HOVER A SUBSYSTEM', 14, h - 12);
+      ctx.fillText('HELIOS · LEG V1 · DRAG TO ROTATE', 14, h - 26);
+      ctx.fillStyle = colors.pal.hi;
+      ctx.fillText(hover ? `● ${data.find((d) => d.id === hover)?.name.toUpperCase()}` : '◎ HOVER A SUBSYSTEM', 14, h - 12);
 
-      if (running || Math.abs(pointer.tx - pointer.sx) > 0.002 || Math.abs(pointer.ty - pointer.sy) > 0.002) requestDraw();
+      const moving = Math.abs(cam.vy) > 1e-4 || Math.abs(cam.vp) > 1e-4;
+      if (running || moving || drag.on) requestDraw();
     }
 
-    // ── Panel ──
-    function open(id: Sub | null) {
-      selected = id;
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.sub === id)));
+    // ── Panel: appears next to the hovered subsystem; click pins it ──
+    function fill(id: Sub) {
       const d = data.find((x) => x.id === id);
-      if (!d) { panel.hidden = true; requestDraw(); return; }
+      if (!d) return false;
       panel.querySelector('.leg-kicker')!.textContent = `Subsystem ${String(data.indexOf(d) + 1).padStart(2, '0')} / ${String(data.length).padStart(2, '0')}`;
       panel.querySelector('.leg-title')!.textContent = d.name;
       panel.querySelector('.leg-lede')!.textContent = d.lede;
-      const dl = panel.querySelector('.leg-specs')!;
-      dl.replaceChildren(...d.specs.flatMap(([k, v]: string[]) => {
+      panel.querySelector('.leg-specs')!.replaceChildren(...d.specs.flatMap(([k, v]: string[]) => {
         const dt = document.createElement('dt'); dt.textContent = k;
         const dd = document.createElement('dd'); dd.textContent = v;
         return [dt, dd];
       }));
       const a = panel.querySelector<HTMLAnchorElement>('.leg-link')!;
       if (d.link) { a.hidden = false; a.textContent = `${d.link[0]} →`; a.href = d.link[1]; } else a.hidden = true;
-      panel.hidden = false;
+      return true;
+    }
+    function place(id: Sub) {
+      if (w < 560) { panel.style.left = panel.style.top = ''; return; } // phones: docked at the bottom (CSS)
+      const c = centroid(id);
+      const pw = panel.offsetWidth, ph = panel.offsetHeight, gap = 28;
+      const right = c.x + gap + pw <= w - 8;
+      const left = right ? c.x + gap : Math.max(8, c.x - gap - pw);
+      const top = Math.min(Math.max(8, c.y - ph / 2), h - ph - 8);
+      panel.style.left = `${left}px`; panel.style.top = `${top}px`;
+      panel.dataset.side = right ? 'right' : 'left';
+    }
+    function show(id: Sub | null) {
+      clearTimeout(hideTimer);
+      if (!id) { panel.hidden = true; shown = null; return; }
+      if (id !== shown) { fill(id); panel.hidden = false; place(id); shown = id; }
+    }
+    function onHoverChange() {
+      if (hover) show(hover);
+      else if (!pinned) { clearTimeout(hideTimer); hideTimer = window.setTimeout(() => { if (!overPanel && !hover && !pinned) show(null); requestDraw(); }, 350); }
+    }
+    function pin(id: Sub | null) {
+      pinned = id;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.sub === id)));
+      if (id) { shown = null; show(id); } else if (!hover) show(null);
       requestDraw();
     }
+    panel.addEventListener('pointerenter', () => { overPanel = true; clearTimeout(hideTimer); });
+    panel.addEventListener('pointerleave', () => { overPanel = false; onHoverChange(); requestDraw(); });
 
-    canvas.addEventListener('pointermove', (e) => {
-      const r = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.inside = true;
-      pointer.tx = (pointer.x / r.width) * 2 - 1; pointer.ty = (pointer.y / r.height) * 2 - 1;
+    // ── Pointer: hover, drag to orbit, click to pin ──
+    const local = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = local(e);
+      drag.on = true; drag.moved = 0; drag.x = p.x; drag.y = p.y; drag.id = e.pointerId;
+      cam.vy = cam.vp = 0;
+      canvas.setPointerCapture(e.pointerId);
       requestDraw();
     });
-    canvas.addEventListener('pointerleave', () => { pointer.inside = false; pointer.x = pointer.y = -1e4; pointer.tx = pointer.ty = 0; hover = null; requestDraw(); });
-    canvas.addEventListener('click', (e) => {
-      const r = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.inside = true;
-      let best: Sub | null = null, bestD = 26;
-      for (const s of screen) {
-        if (s.sub === 'frame') continue;
-        const d = Math.hypot(s.x - pointer.x, s.y - pointer.y);
-        if (d < bestD) { bestD = d; best = s.sub; }
+    canvas.addEventListener('pointermove', (e) => {
+      const p = local(e);
+      pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
+      if (drag.on && e.pointerId === drag.id) {
+        const dx = p.x - drag.x, dy = p.y - drag.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        cam.vy = -dx * 0.009; cam.vp = dy * 0.006;
+        cam.yaw += cam.vy; cam.pitch += cam.vp;
+        drag.x = p.x; drag.y = p.y;
+        if (drag.moved > 4 && !pinned) show(null);
       }
-      open(best === selected ? null : best);
+      requestDraw();
     });
-    chips.forEach((c) => c.addEventListener('click', () => open(c.dataset.sub === selected ? null : (c.dataset.sub as Sub))));
-    panel.querySelector('.leg-close')!.addEventListener('click', () => open(null));
-    root.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(null); });
+    const endDrag = (e: PointerEvent) => {
+      if (!drag.on) return;
+      drag.on = false;
+      if (drag.moved < 5) {
+        // a click, not a drag: pin / unpin what is under the pointer
+        const p = local(e);
+        let best: Sub | null = null, bestD = 24;
+        for (const s of screen) {
+          if (s.sub === 'frame') continue;
+          const d = Math.hypot(s.x - p.x, s.y - p.y);
+          if (d < bestD) { bestD = d; best = s.sub; }
+        }
+        pin(best === pinned ? null : best);
+        cam.vy = cam.vp = 0;
+      }
+      requestDraw();
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', (e) => { drag.on = false; requestDraw(); });
+    canvas.addEventListener('pointerleave', () => { pointer.inside = false; pointer.x = pointer.y = -1e4; if (hover) { hover = null; onHoverChange(); } requestDraw(); });
+    canvas.addEventListener('dblclick', () => { cam.yaw = HOME.yaw; cam.pitch = HOME.pitch; cam.vy = cam.vp = 0; requestDraw(); });
+
+    chips.forEach((c) => c.addEventListener('click', () => pin(c.dataset.sub === pinned ? null : (c.dataset.sub as Sub))));
+    panel.querySelector('.leg-close')!.addEventListener('click', () => pin(null));
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape') pin(null); });
 
     const setPaused = (p: boolean) => {
       paused = p; pauseBtn.textContent = p ? 'Play' : 'Pause'; pauseBtn.setAttribute('aria-pressed', String(p)); last = null; requestDraw();
