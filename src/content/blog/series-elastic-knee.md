@@ -35,13 +35,21 @@ Another thing I had to wrap my head around: the motor's controller sits in serie
 
 ## The target stiffness
 
-Weighing those two ends against each other, sag under load, how fast torque can build up, bounce frequencies of the leg and work on how series springs boost the power of jumping robots ([Paluska and Herr, 2006](https://doi.org/10.1016/j.robot.2006.02.013)), I landed on a target of
+Weighing those two ends against each other, sag under load, how fast torque can build up, bounce frequencies of the leg and work on how series springs boost the power of jumping robots ([Paluska and Herr, 2006](https://doi.org/10.1016/j.robot.2006.02.013)), the sweet spot came out at
+
+$$
+k_{\mathrm{ideal}} \approx 500\,\mathrm{N\,m/rad}
+$$
+
+That's about 28° of sag at the knee's peak torque of 245 N m. Real impact filtering, real energy storage.
+
+But a spring also has to fit in the leg. Its travel scales with $1/k$, so a soft joint means a long spring, and the thigh only has so much room. Almost doubling the stiffness almost halves the stroke, so I compromised on
 
 $$
 k_{\mathrm{target}} \approx 900\,\mathrm{N\,m/rad}
 $$
 
-At the knee's peak torque of 245 N m that's about 15° of sag. Soft enough to filter impacts, stiff enough that the motor can keep up.
+That's still inside the useful window: about 15° of sag at peak, and the knee torque can still change by 150 N m in about 13 ms, fast enough for a landing. In exchange, the spring gets a lot shorter.
 
 ## Pretension: why tendons need it
 
@@ -63,7 +71,7 @@ At the motor's peak the tight tendon sees 4.92 kN and the loose one is still hol
 
 ## The first system: springs, pulleys and idlers
 
-The first idea, the one I worked on for most of November, put the spring on a loop beside the tendon. The tendon runs over two fixed guide pulleys and around an idler pulley. A die spring pushes the idler away from the tendon, and the tension pulls it back with both legs of the loop. A screw coaxial with the spring sets the pretension.
+The first idea, the one I worked on for most of November, put the spring on a loop beside the tendon, an architecture borrowed from tendon-driven robot hands ([Hellman and Santos, 2012](https://doi.org/10.1109/BioRob.2012.6290939)). The tendon runs over two fixed guide pulleys and around an idler pulley. A die spring pushes the idler outwards, against the pull of the tendon. A screw coaxial with the spring allows you to set the pretension.
 
 ![The first tensioner, two mirrored idler modules with die springs in the thigh](/images/idler-tensioner.jpg)
 
@@ -73,7 +81,9 @@ $$
 k\,[\mathrm{N\,m/rad}] = \frac{k_s\,[\mathrm{N/m}] \cdot r^2\,[\mathrm{m^2}]}{2}
 $$
 
-With an HPC R206810 die spring (709 N/mm) on each tendon and the 54.75 mm knee drum, that came out at about **17 N m/°, or roughly 975 N m/rad** including the stretch of the tendon. Right on target.
+To pick the spring, I mapped every catalogue die spring and disc spring stack that can carry the peak force on the loop, about 11 kN, against the knee stiffness it would give. Taller stacks are softer, so stiffness trades directly against length. A stack of disc springs could hit 900 N m/rad, but it needs 15 to 17 individual discs aligned on a shaft, with friction between them. A single off-the-shelf die spring, the HPC R206810 (Ø50 mm, 64 mm long, 709 N/mm), hit the target with the shortest length on the whole map.
+
+With one on each tendon and the 54.75 mm knee drum, the knee came out at about **17 N m/°, or roughly 975 N m/rad** including the stretch of the tendon. Right on target.
 
 ## Why it didn't work
 
@@ -120,6 +130,8 @@ Since the spring is running closer to its rating than I'd like, there's also a h
 The links have gone from 16 parts to 11 over a few rounds of simplification, and the design is now in the main CAD model. Next up are the drawings so the parts can be machined, and a bench test: one link, a load cell, and 100 000 cycles to see whether the spring survives.
 
 ## References
+
+R. Hellman and V. Santos, "Design of a back-driveable actuation system for modular control of tendon-driven robot hands," *4th IEEE RAS & EMBS International Conference on Biomedical Robotics and Biomechatronics (BioRob)*, pp. 1293–1298, 2012. [doi:10.1109/BioRob.2012.6290939](https://doi.org/10.1109/BioRob.2012.6290939)
 
 D. Paluska and H. Herr, "The effect of series elasticity on actuator power and work output: Implications for robotic and prosthetic joint design," *Robotics and Autonomous Systems*, vol. 54, no. 8, pp. 667–673, 2006. [doi:10.1016/j.robot.2006.02.013](https://doi.org/10.1016/j.robot.2006.02.013)
 
