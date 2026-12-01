@@ -115,7 +115,7 @@ $$
 k\,[\mathrm{N\,m/rad}] = 2\,k_s\,[\mathrm{N/m}] \cdot r^2\,[\mathrm{m^2}]
 $$
 
-With the R206708 (628 N/mm) and the tendon stretch in series, that's about **45 N m/°, or roughly 2580 N m/rad**. Almost three times stiffer than the target, and the sag at peak drops from about 15° to about 5°.
+With the R206708 (628 N/mm) and the tendon stretch in series, that's about **45 N m/°, or roughly 2580 N m/rad**. That's almost three times my compromise of 900 N m/rad, and about five times the 500 N m/rad I started out wanting. The sag at peak drops from about 15° to about 5°.
 
 Why not just use a softer spring? To hit 900 N m/rad in line, the spring would need around 150 N/mm and about 33 mm of travel at peak. Die springs only take about a quarter of their length in travel, so that's a spring well over 100 mm long, plus its housing, hanging off the lower leg. That is exactly the weight I was trying to get rid of.
 
