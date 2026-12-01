@@ -2,7 +2,7 @@
 // HELIOS legs drawn from text glyphs, walking in place.
 // Hover a subsystem to highlight it, click (or tap a chip) to open its panel.
 // The texts live in `subsystems` below: edit freely.
-const { springPost, palette = 'fusion' } = Astro.props; // spring post link (if published); colour palette name
+const { springPost, palette = 'spectrum' } = Astro.props; // spring post link (if published); colour palette name
 
 const subsystems = [
   {
@@ -148,6 +148,11 @@ const subsystems = [
   // ── Colour palettes: pick with data-palette on the component or ?palette= in the URL
   type Pal = Record<Kind | 'hi', string>;
   const PALETTES: Record<string, { light: Pal; dark: Pal }> = {
+    // default: green frames, magenta actuators, blue tendons, yellow springs; orange highlight
+    spectrum: {
+      light: { frame: '#169a4a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#3a3c40', hi: '#e2541b' },
+      dark:  { frame: '#4ade80', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#c8cacf', hi: '#fb923c' },
+    },
     // like the Fusion renders: rust frames, grey actuators
     fusion: {
       light: { frame: '#b4441b', actuator: '#77736b', tendon: '#2b2c2f', spring: '#2f6db5', drum: '#3c3d40', hi: '#1f5fd6' },
@@ -330,8 +335,8 @@ const subsystems = [
     const chips = [...root.querySelectorAll<HTMLButtonElement>('.leg-chips button')];
     const pauseBtn = root.querySelector<HTMLButtonElement>('.leg-pause')!;
     const data: any[] = JSON.parse(root.querySelector('[data-leg-data]')!.textContent || '[]');
-    const paletteName = new URLSearchParams(location.search).get('palette') || root.dataset.palette || 'fusion';
-    const palette = PALETTES[paletteName] ?? PALETTES.fusion;
+    const paletteName = new URLSearchParams(location.search).get('palette') || root.dataset.palette || 'spectrum';
+    const palette = PALETTES[paletteName] ?? PALETTES.spectrum;
 
     const model = [...buildPelvis(), ...buildLeg(-1), ...buildLeg(1)];
     const screen = model.map(() => ({ x: 0, y: 0, z: 0, a: 0, g: '', sub: 'frame' as Sub, kind: 'frame' as Kind }));
