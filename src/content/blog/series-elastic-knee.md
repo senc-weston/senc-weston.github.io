@@ -123,7 +123,7 @@ So the trade is a stiffer knee that still has real compliance, still filters the
 
 ## Setting the pretension
 
-The pretension is set with the orange collar on top of the link. It screws into the housing on an M42 fine thread and compresses the spring from above. Turning it with a hook spanner raises the tension, the pin underneath can't rotate, so the tendon never twists. The thread is self locking under load, and a brass tipped set screw locks it as a backup.
+The pretension is set with the orange collar on top of the link. It screws into the housing on a big fine thread and compresses the spring from above. Turning it with a spanner that hooks into the slots in the collar raises the tension, the pin underneath can't rotate, so the tendon never twists. The thread is self locking under load, and a small locking screw holds it as a backup.
 
 My first instinct was to count collar turns. It turns out that doesn't work, because both tendons form one closed loop with the motor and their stretch shares the travel, so one turn only adds 0.26 to 0.36 kN. Instead I read the gap between the fork and the collar. Every 1 mm of spring compression is 0.63 kN. The target pretension of 2.68 kN is 4.27 mm of spring travel.
 
