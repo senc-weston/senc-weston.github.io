@@ -37,14 +37,14 @@ export const projects = [
   {
     label: 'Focus project · 2025–26',
     title: 'ORBIT',
-    text: 'A four-armed humanoid robot for microgravity. I owned the torso and hip.',
+    text: 'Mechanical lead. Two humanoid robots, including HELIOS, four-armed and built for microgravity.',
     image: '/images/orbit-card.jpg',
     href: 'https://www.orbitrobotics.ch/',
   },
   {
-    label: 'Bachelor thesis · 2026',
+    label: 'Bachelor thesis · Soft Robotics Lab',
     title: 'HELIOS legs',
-    text: 'Tendon-driven humanoid legs with a series-elastic knee.',
+    text: 'Giving HELIOS legs: tendon-driven, with a series-elastic knee.',
     image: '/images/helios-leg.jpg',
     href: '/projects/helios',
     fit: 'contain', // CAD render on white: show it whole, don't crop

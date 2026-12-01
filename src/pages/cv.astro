@@ -3,41 +3,65 @@ import Base from '../layouts/Base.astro';
 import { site, social } from '../site.config.mjs';
 
 // ── Edit your CV here. Each entry: when, what, detail. ───────────────────
-// TODO (Sencan): dates and the CubeSat team name are my best guess from the
-// "Background" post. Check them, and fill in the missing entries.
-const education = [
-  { when: '2023 – now', what: 'BSc Mechanical Engineering, ETH Zürich', detail: 'Bachelor thesis: HELIOS, tendon-driven humanoid legs' },
-];
+// Source: Sencan Weston _ CV.pdf (Dec 2026). Phone, home address and
+// private email are left out on purpose: this page is public.
 const experience = [
-  { when: '2025 – 2026', what: 'ORBIT, focus project, ETH Zürich', detail: 'Mechanical design: arm, then owner of the torso and hip' },
-  { when: '2024 – 2025', what: 'CubeSat student team', detail: 'Thermal testing engineer' },
+  { when: 'Jul 2026 – now', what: 'Bachelor thesis, Soft Robotics Lab, ETH Zürich',
+    detail: 'Designing and manufacturing tendon-actuated humanoid legs: leg structure and tendon routing, actuator selection and sizing, electrical infrastructure.' },
+  { when: 'Sep 2025 – Jul 2026', what: 'Robotics Engineer, ORBIT ETH focus project',
+    detail: 'Mechanical lead. Designed and manufactured the torso and hip of HELIOS, a four-armed humanoid, using topology optimisation, and integrated all system electronics. Co-developed the arms and structures of IKARUS, a bimanual humanoid test bench. Grade 6/6.' },
+  { when: 'Oct 2024 – Sep 2025', what: 'Thermal-testing Engineer, ARIS',
+    detail: 'Modelled and analysed the materials and electrical and mechanical systems of a CubeSat to set its thermal testing protocols.' },
+  { when: 'Sep 2023 – Jul 2024', what: 'Rowing Coach, Rowing Club Thalwil',
+    detail: "Planned and ran the season's training for 10–15 U15 juniors. Crew placed 2nd at the Swiss Championships." },
+  { when: 'Jan 2021 – now', what: 'Private Tutor, self-employed',
+    detail: 'Mathematics and physics at Gymnasium and first-year university level.' },
+];
+const education = [
+  { when: '2023 – 2027', what: 'BSc Mechanical Engineering, ETH Zürich', detail: '' },
+  { when: '2022 – 2023', what: 'Eidgenössische Matura, Neue Schule Zürich', detail: '' },
+  { when: '2019 – 2022', what: 'MNG Rämibühl, Zürich', detail: '' },
+];
+const achievements = [
+  { when: 'ETH', what: 'Winner of the optional CFD competition in Fluid Dynamics', detail: '' },
+  { when: '2020', what: 'Swiss rowing champion, U17 8+', detail: '' },
+  { when: 'Matura', what: 'Best final grade average in my graduating class', detail: '' },
 ];
 const skills = [
-  { when: 'CAD', what: 'Autodesk Fusion', detail: 'Assemblies, topology optimisation, generative design' },
-  { when: 'Manufacturing', what: 'CNC machining, 3D printing', detail: 'Design for machining, standard parts' },
-  { when: 'Simulation', what: 'URDF, MuJoCo, RL', detail: 'Actuator sizing from simulated gaits' },
+  { when: 'Engineering', what: 'Robotics systems design, CAD, FEA, topology optimisation, additive manufacturing', detail: '' },
+  { when: 'Software', what: 'Python, computer vision and ML (PyTorch)', detail: '' },
+  { when: 'Languages', what: 'English, German, French', detail: '' },
+];
+const sections = [
+  ['Experience', experience],
+  ['Education', education],
+  ['Achievements', achievements],
+  ['Skills', skills],
 ];
 const email = social.find((s) => s.label === 'Email')?.href;
 ---
-<Base title="CV" description={`CV of ${site.author}.`}>
+<Base title="CV" description={`CV of ${site.author}, hardware robotics engineer.`}>
   <header class="page-head">
-    <span class="label">{site.tagline}</span>
+    <span class="label">Hardware Robotics Engineer</span>
     <h1>{site.author}</h1>
-    <p>Mechanical engineer building robots. <a href={email}>Get in touch →</a></p>
+    <p>
+      Mechanical engineering student at ETH Zürich focused on humanoid robot hardware.
+      Mechanical lead on ORBIT, now writing my bachelor thesis on tendon-actuated legs at the
+      Soft Robotics Lab. <a href={email}>Get in touch →</a>
+    </p>
   </header>
 
-  <h2>Education</h2>
-  <ul class="timeline">
-    {education.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
-  </ul>
-
-  <h2>Experience</h2>
-  <ul class="timeline">
-    {experience.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
-  </ul>
-
-  <h2>Skills</h2>
-  <ul class="timeline">
-    {skills.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
-  </ul>
+  {sections.map(([name, items]) => (
+    <>
+      <h2>{name}</h2>
+      <ul class="timeline">
+        {items.map((e) => (
+          <li>
+            <span class="when">{e.when}</span>
+            <div><strong>{e.what}</strong>{e.detail && <span>{e.detail}</span>}</div>
+          </li>
+        ))}
+      </ul>
+    </>
+  ))}
 </Base>
