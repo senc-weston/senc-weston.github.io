@@ -35,7 +35,7 @@ Another thing I had to wrap my head around: the motor's controller sits in serie
 
 ## The target stiffness
 
-Weighing those two ends against each other, sag under load, how fast torque can build up, bounce frequencies of the leg and some published work on jumping robots (Paluska and Herr), I landed on a target of
+Weighing those two ends against each other, sag under load, how fast torque can build up, bounce frequencies of the leg and work on how series springs boost the power of jumping robots ([Paluska and Herr, 2006](https://doi.org/10.1016/j.robot.2006.02.013)), I landed on a target of
 
 $$
 k_{\mathrm{target}} \approx 900\,\mathrm{N\,m/rad}
@@ -118,6 +118,10 @@ Since the spring is running closer to its rating than I'd like, there's also a h
 ## Next steps
 
 The links have gone from 16 parts to 11 over a few rounds of simplification, and the design is now in the main CAD model. Next up are the drawings so the parts can be machined, and a bench test: one link, a load cell, and 100 000 cycles to see whether the spring survives.
+
+## References
+
+D. Paluska and H. Herr, "The effect of series elasticity on actuator power and work output: Implications for robotic and prosthetic joint design," *Robotics and Autonomous Systems*, vol. 54, no. 8, pp. 667–673, 2006. [doi:10.1016/j.robot.2006.02.013](https://doi.org/10.1016/j.robot.2006.02.013)
 
 Thanks for reading!
 
