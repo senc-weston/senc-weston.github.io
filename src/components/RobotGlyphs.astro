@@ -1,6 +1,6 @@
 ---
 // Robots drawn from text glyphs. Two scenes alternate:
-//   legs   — the HELIOS legs (V1) walking in place
+//   legs   — the SPD-13 legs (V1) walking in place
 //   helios — the full four-armed HELIOS, with selectable movements
 // Hover a part to see the subsystem's name. Drag to rotate, double-click to reset.
 // URL options for trying things out: ?palette=  ?scene=legs|helios  ?move=float|wave|curl
@@ -12,10 +12,10 @@ const moves = [
 ];
 ---
 <div class="robot-glyphs" data-robot-glyphs data-palette={palette}>
-  <canvas aria-label="HELIOS drawn from text symbols: the legs walking in place, then the full four-armed robot moving. Hover a part to see its name."></canvas>
+  <canvas aria-label="Robots drawn from text symbols: the SPD-13 legs walking in place, then the full four-armed robot moving. Hover a part to see its name."></canvas>
   <div class="rg-bar">
     <div class="rg-group" role="group" aria-label="Scene">
-      <button type="button" data-scene="legs">Legs</button>
+      <button type="button" data-scene="legs">SPD-13</button>
       <button type="button" data-scene="helios">HELIOS</button>
     </div>
     <div class="rg-group rg-moves" role="group" aria-label="HELIOS movement">
@@ -214,7 +214,7 @@ const moves = [
       id: 'legs', nodes: B.nodes, pts: B.pts,
       names: { hip: 'Hip', transmission: 'Tendon transmission', knee: 'Knee', springs: 'Spring modules', ankle: 'Ankle' },
       glyphs: { hip: '.:=#H#', transmission: '.:|/\\|', knee: '.ooO0@', springs: '.:zzSS', ankle: '.:^v<>', frame: '.:-=+' },
-      yMid: 0.36, height: 1.25, width: 0.75, caption: 'HELIOS · LEG V1 · WALKING', ground,
+      yMid: 0.36, height: 1.25, width: 0.75, caption: 'SPD-13 · LEG V1 · WALKING', ground,
       pose(t) {
         const R: M[] = B.nodes.map(() => I);
         const ph = (t / cycle) * Math.PI * 2;

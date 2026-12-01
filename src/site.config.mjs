@@ -43,10 +43,10 @@ export const projects = [
   },
   {
     label: 'Bachelor thesis · Soft Robotics Lab',
-    title: 'HELIOS legs',
-    text: 'Giving HELIOS legs: tendon-driven, with a series-elastic knee.',
+    title: 'SPD-13',
+    text: 'Legs for HELIOS, tendon-driven with a series-elastic knee.',
     image: '/images/helios-legs.jpg',
-    href: '/projects/helios',
+    href: '/projects/spd-13',
     fit: 'contain', // CAD render on white: show it whole, don't crop
   },
 ];

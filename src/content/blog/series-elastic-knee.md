@@ -4,7 +4,7 @@ date: 2026-12-01
 description: "Series elastic actuation, pretension, and working with hard constraints"
 tags: ["Robotics", "Hardware"]
 draft: true
-project: helios
+project: spd-13
 ---
 
 In the last post I picked the actuators. The knee is driven by an AKE90-8 sitting up in the thigh, and the torque gets down to the knee through a pair of Dyneema tendons. This post is about what sits between the motor and the knee, a spring. Why I want one, how stiff it should be, the first system I built around it, and why I had to throw that system away.

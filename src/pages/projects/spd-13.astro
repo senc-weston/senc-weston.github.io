@@ -3,19 +3,19 @@ import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
 import { getPosts } from '../../lib/posts';
 
-// Every post with `project: helios` in its frontmatter shows up here.
-const posts = (await getPosts()).filter((p) => p.data.project === 'helios');
+// Every post with `project: spd-13` in its frontmatter shows up here.
+const posts = (await getPosts()).filter((p) => p.data.project === 'spd-13');
 ---
-<Base title="HELIOS legs" description="HELIOS: tendon-driven humanoid robot legs with a series-elastic knee. Bachelor thesis, ETH Zürich.">
+<Base title="SPD-13" description="SPD-13: tendon-driven humanoid robot legs with a series-elastic knee. Bachelor thesis, ETH Zürich.">
   <a class="back-link" href="/#projects">&larr; Projects</a>
   <header class="page-head">
     <span class="label">Bachelor thesis · Soft Robotics Lab, ETH Zürich · 2026</span>
-    <h1>HELIOS legs</h1>
+    <h1>SPD-13</h1>
     <p>Hybrid, tendon-driven humanoid robot legs that should walk, jump and catch themselves.</p>
   </header>
 
   <p>
-    After ORBIT, I wanted our robot to stand on its own two legs. HELIOS is that leg: the heavy
+    After ORBIT, I wanted our robot to stand on its own two legs. SPD-13 is that leg. The heavy
     actuators sit up near the hip, and Dyneema tendons carry the torque down to the knee and ankle.
     That keeps the lower leg light, so the leg can swing fast.
   </p>
@@ -26,7 +26,7 @@ const posts = (await getPosts()).filter((p) => p.data.project === 'helios');
   </p>
 
   <figure class="figure-wide">
-    <img src="/images/helios-legs.jpg" alt="CAD render of both HELIOS legs from the front: hip actuators, thigh frames, capstans, knee drums and the red spring links on the shanks" />
+    <img src="/images/helios-legs.jpg" alt="CAD render of both SPD-13 legs from the front: hip actuators, thigh frames, capstans, knee drums and the red spring links on the shanks" />
     <figcaption>Both V1 legs in CAD.</figcaption>
   </figure>
 
