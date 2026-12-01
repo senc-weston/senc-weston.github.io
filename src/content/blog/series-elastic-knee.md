@@ -95,15 +95,15 @@ The whole thigh had ballooned to about 12.8 kg against a budget of 6.4 kg in the
 
 ## The new system: a spring link at the end of the tendon
 
-So I went back to the most basic version of a series elastic actuator: put the spring directly in series with the tendon. Motor pulls the tendon, tendon pulls the spring, spring pulls the knee. No loop, no idlers, no extra pulleys.
+So I went back to the most basic version of a series elastic actuator and put the spring directly in series with the tendon. Motor pulls the tendon, tendon pulls the spring, spring pulls the knee. No loop, no idlers, no extra pulleys.
 
-The reason I hadn't done that from the start is that a spring in the middle of the tendon would have to slide up and down the thigh every time the knee bends, and there's just no room for that. But the tendon doesn't have to end at the thigh. If it runs over the knee drum and ends on the shank instead, the spring can sit right there at the very end, bolted to the shank. The drum and the shank turn together, so the spring just rides along and never has to slide anywhere. All it does is stretch.
+The reason I hadn't done that from the start is that a spring in the middle of the tendon would have to slide up and down the thigh every time the knee bends, and there's just no room for that. But the tendon doesn't have to end at the thigh. If it runs over the drum that turns the knee and ends on the shank instead, the spring can sit right there at the very end, bolted to the shank. The drum and the shank turn together, so the spring just rides along and never has to slide anywhere. All it does is stretch.
 
 ![The new in-line spring link, bolted to the shank](/images/spring-link.jpg)
 
-That's what this little thing is. The tendon hooks onto the purple clevis at the top. The clevis pulls on a pin, and the pin squeezes a die spring hidden inside the blue housing, which is bolted to the shank. Pull harder on the tendon and the spring squeezes a bit more. That's the whole trick.
+That's what this little thing is. The tendon hooks onto the purple fork at the top. The fork pulls on a pin, and the pin squeezes a die spring hidden inside the blue housing, which is bolted to the shank. Pull harder on the tendon and the spring squeezes a bit more. That's the whole trick.
 
-And because the spring sits right in line with the tendon, it only has to carry the tendon tension $T$, not the $2T$ the idler loop put on it. Half the force means a much smaller spring: an HPC R206708, 40 mm across and 51 mm long.
+And because the spring sits right in line with the tendon, it only has to carry the tendon tension $T$, not the $2T$ the idler loop put on it. Half the force means a much smaller spring, an HPC R206708, just 40 mm across and 51 mm long.
 
 Each link weighs about 0.53 kg, so about **1.06 kg per leg** instead of 3.38 kg, and it's on the shank instead of crammed into the thigh. The thigh is now free for the ankle tendons.
 
