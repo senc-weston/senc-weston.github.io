@@ -148,10 +148,10 @@ const subsystems = [
   // ── Colour palettes: pick with data-palette on the component or ?palette= in the URL
   type Pal = Record<Kind | 'hi', string>;
   const PALETTES: Record<string, { light: Pal; dark: Pal }> = {
-    // default: green frames, magenta actuators, blue tendons, yellow springs; orange highlight
+    // default: black frames (white in dark mode), magenta actuators, blue tendons, yellow springs; orange highlight
     spectrum: {
-      light: { frame: '#169a4a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#3a3c40', hi: '#e2541b' },
-      dark:  { frame: '#4ade80', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#c8cacf', hi: '#fb923c' },
+      light: { frame: '#17181a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#8a8c91', hi: '#e2541b' },
+      dark:  { frame: '#ecebe6', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#8f9196', hi: '#fb923c' },
     },
     // like the Fusion renders: rust frames, grey actuators
     fusion: {
