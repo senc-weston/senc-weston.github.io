@@ -2,15 +2,82 @@
 import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
 import { getPosts } from '../lib/posts';
-import { site } from '../site.config.mjs';
-const posts = await getPosts();
+import { site, projects, social } from '../site.config.mjs';
+
+const latest = (await getPosts()).slice(0, 3);
+const link = (label) => social.find((s) => s.label === label)?.href;
+const isExternal = (href) => href.startsWith('http');
 ---
-<Base>
-  <section class="intro">
-    <h1>{site.title}</h1>
-    <p>{site.tagline}</p>
+<Base page="home" wide>
+  <section class="hero" slot="hero" aria-label="Introduction">
+    <div class="wrap">
+      <span class="label">{site.tagline}</span>
+      <h1>{site.title}</h1>
+    </div>
   </section>
-  {posts.length > 0
-    ? <PostList posts={posts} />
-    : <p class="muted">No posts yet. Add a markdown file to <code>src/content/blog/</code>.</p>}
+
+  <!-- ── About ──────────────────────────────────────────────────────────── -->
+  <section class="section">
+    <div class="intro-text">
+      <p>
+        <em>Building.</em> I'm a mechanical engineering student at ETH Zürich. I was the
+        mechanical lead on ORBIT, a four-armed humanoid robot built for microgravity, where I
+        designed the torso and hip.
+      </p>
+      <p>
+        <em>Now.</em> For my bachelor thesis I'm making a humanoid walk on its own two legs:
+        HELIOS, hybrid tendon-driven legs with a series-elastic knee.
+      </p>
+    </div>
+    <div class="cta-row">
+      <a class="primary" href="#projects">Projects →</a>
+      <a href="/blog">RoboBlog</a>
+      <a href="/cv">CV</a>
+      <a href={link('Email')}>Email</a>
+      <a href={link('GitHub')} rel="me noopener">GitHub ↗</a>
+      <a href={link('LinkedIn')} rel="me noopener">LinkedIn ↗</a>
+    </div>
+  </section>
+
+  <!-- ── Projects ───────────────────────────────────────────────────────── -->
+  <section class="section" id="projects">
+    <div class="section-head"><h2>Projects</h2></div>
+    <div class="projects">
+      {projects.map((p, i) => (
+        <a
+          class="project"
+          href={p.href}
+          {...(isExternal(p.href) ? { target: '_blank', rel: 'noopener' } : {})}
+        >
+          <div class={`media ${p.fit === 'contain' ? 'contain' : ''}`}>
+            <img src={p.image} alt={p.title} loading="lazy" />
+          </div>
+          <div class="body">
+            <div class="top">
+              <span class="label">{p.label}</span>
+              <span class="label">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+            <span class="go">{isExternal(p.href) ? `${new URL(p.href).hostname.replace('www.', '')} ↗` : 'Read more →'}</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── RoboBlog ───────────────────────────────────────────────────────── -->
+  <section class="section" id="blog">
+    <div class="section-head">
+      <h2>{site.blogTitle}</h2>
+      <a class="more" href="/blog">All posts →</a>
+    </div>
+    <div class="blog-teaser">
+      <div>
+        <p>{site.blogDescription}</p>
+        <p><a href="/updates">Get an email when I post →</a></p>
+      </div>
+      <PostList posts={latest} />
+    </div>
+  </section>
 </Base>

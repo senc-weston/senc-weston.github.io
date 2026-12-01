@@ -1,78 +1,49 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    THEME — every colour, font and size on the site is set here.
-   Change a value, save, and the whole site follows. Nothing else to touch.
+   Change a value, save, and the whole site follows.
+   Fonts are loaded from Google Fonts in src/layouts/Base.astro.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Typography ─────────────────────────────────────────────────────────
-     To use a Google Font: uncomment the <link> in src/layouts/Base.astro
-     and put its name first in the list below.                            */
-  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter,
-               Helvetica, Arial, sans-serif;
-  --font-heading: var(--font-body);          /* set a different font for titles */
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* ── Typography ───────────────────────────────────────────────────────── */
+  --font-heading: "Source Serif 4", Georgia, serif;      /* titles           */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; /* small labels, dates */
 
-  --text-size: 1.0625rem;      /* body text size            */
-  --text-line: 1.7;            /* body line height          */
-  --title-weight: 650;         /* heading boldness          */
-  --title-tracking: -0.02em;   /* heading letter spacing    */
+  --text-size: 1.0625rem;
+  --text-line: 1.7;
+  --title-weight: 600;
+  --title-tracking: -0.015em;
 
-  /* ── Layout ─────────────────────────────────────────────────────────── */
-  --content-width: 44rem;      /* width of the reading column   */
-  --wide-width: 60rem;         /* width of header/footer        */
-  --gutter: 1.5rem;            /* space at the screen edges     */
-  --block-gap: 1.4em;          /* space between paragraphs      */
-  --radius: 10px;              /* corner rounding               */
+  /* ── Layout ───────────────────────────────────────────────────────────── */
+  --content-width: 42rem;      /* reading column (posts, CV)     */
+  --wide-width: 64rem;         /* home page, header, footer      */
+  --gutter: 1.5rem;
+  --block-gap: 1.4em;
+  --radius: 6px;
 
-  /* ── Background photos ──────────────────────────────────────────────
-     backdrop.jpg sits behind the whole site. The About page gets its own
-     photo and its own, lighter veil. --backdrop-dim is how dark the veil
-     is: higher = darker = easier to read over a busy photo.            */
-  --backdrop-image: url('/images/backdrop.jpg');
-  --backdrop-dim: 0.62;
-  --backdrop-blur: 2px;
+  /* ── Hero photo (top of the home page) ────────────────────────────────
+     --hero-dim: how dark the veil over the photo is (0 = none).         */
+  --hero-image: url('/images/hero.jpg');
+  --hero-dim: 0.38;
+  --hero-position: center 62%;  /* which part of the photo stays in view */
 
-  --backdrop-image-about: url('/images/backdrop-about.jpg');
-  --backdrop-dim-about: 0.22;
-  --backdrop-blur-about: 0px;
-
-  --card-fade: 1;
-
-  /* ── Light colours ──────────────────────────────────────────────────── */
-  --bg: #fdfdfc;
-  --bg-soft: #f4f4f1;          /* code blocks, cards, hover     */
-  --text: #1c1c1a;
-  --text-muted: #6b6b64;       /* dates, captions               */
-  --border: #e3e3de;
-  --accent: #1d4ed8;           /* links, highlights             */
-  --accent-soft: #dbe4fb;      /* tag chips, selection          */
+  /* ── Light colours ────────────────────────────────────────────────────── */
+  --bg: #f7f6f2;               /* paper                          */
+  --bg-soft: #efede7;          /* cards, code blocks, hover      */
+  --text: #17181a;
+  --text-muted: #5f6166;       /* dates, captions                */
+  --border: #dedbd3;
+  --accent: #b4441b;           /* links, highlights: HELIOS orange */
+  --accent-soft: #f3e1d7;      /* tag chips, selection           */
 }
 
-/* ── Dark colours ─────────────────────────────────────────────────────────
-   Applied when the visitor's system is dark, or when they use the toggle. */
 :root[data-theme='dark'] {
-  --bg: #131315;
-  --bg-soft: #1e1e21;
-  --text: #e8e8e4;
-  --text-muted: #9a9a93;
-  --border: #2e2e33;
-  --accent: #86a9ff;
-  --accent-soft: #232a3d;
+  --bg: #121314;
+  --bg-soft: #1c1d1f;
+  --text: #e9e8e4;
+  --text-muted: #9c9b95;
+  --border: #2d2e31;
+  --accent: #f08a5d;
+  --accent-soft: #3a2419;
 }
-
-/* ── Optional presets ─────────────────────────────────────────────────────
-   Want a different look fast? Copy one of these blocks over the
-   ":root" colours above.
-
-   Warm paper:   --bg:#faf6ef; --bg-soft:#f0e9dc; --text:#2a2521;
-                 --text-muted:#7a6f60; --border:#e5dcca; --accent:#a4552b;
-                 --accent-soft:#f2e3d6;
-
-   Cool slate:   --bg:#ffffff; --bg-soft:#f1f5f9; --text:#0f172a;
-                 --text-muted:#64748b; --border:#e2e8f0; --accent:#0f766e;
-                 --accent-soft:#ccfbf1;
-
-   High contrast:--bg:#ffffff; --bg-soft:#f2f2f2; --text:#000000;
-                 --text-muted:#444444; --border:#000000; --accent:#0000cc;
-                 --accent-soft:#e0e0ff;
-*/

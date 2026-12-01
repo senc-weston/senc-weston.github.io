@@ -7,7 +7,7 @@ export async function GET(context) {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   return rss({
-    title: site.title,
+    title: `${site.title} · ${site.blogTitle}`,
     description: site.description,
     site: context.site ?? site.url,
     items: posts.map((post) => ({

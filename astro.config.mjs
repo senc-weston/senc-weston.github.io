@@ -8,6 +8,8 @@ import { site } from './src/site.config.mjs';
 export default defineConfig({
   site: site.url,
   integrations: [sitemap()],
+  // Old addresses that moved. The About page is now the home page.
+  redirects: { '/about': '/' },
   markdown: {
     // Code blocks: light and dark syntax themes.
     // Full list at https://shiki.style/themes

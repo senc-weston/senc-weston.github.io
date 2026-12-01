@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/posts';
+import { site } from '../../site.config.mjs';
+const posts = await getPosts();
+---
+<Base title={site.blogTitle} description={site.blogDescription}>
+  <header class="page-head">
+    <span class="label">Blog</span>
+    <h1>{site.blogTitle}</h1>
+    <p>{site.blogDescription} <a href="/updates">Get updates →</a></p>
+  </header>
+  {posts.length > 0
+    ? <PostList posts={posts} />
+    : <p class="muted">No posts yet.</p>}
+</Base>

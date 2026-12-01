@@ -173,63 +173,120 @@ article .katex { font-size: 0.9em; }
   main { padding-block: 2rem 3.5rem; }
 }
 
+
 /* ═══════════════════════════════════════════════════════════════════════
-   BACKGROUND PHOTO
-   The photo sits behind every page; the content rides on a panel above it.
-   To change the photo, the darkness of the veil, or how solid the panel is,
-   edit the four --backdrop-* / --card-fade values in theme.css. Nothing here
-   needs touching.
+   PERSONAL SITE: labels, hero, sections, project cards, CV
    ═══════════════════════════════════════════════════════════════════════ */
 
-body::before {
+/* Small mono labels: dates, numbers, captions above titles. */
+.label, .post-meta, time {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+.label { text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Brand: name in the serif. */
+.brand { font-size: 1.12rem; }
+
+/* ── Hero: photo band at the top of the home page ─────────────────────── */
+.hero {
+  position: relative;
+  min-height: min(62vh, 560px);
+  display: flex;
+  align-items: flex-end;
+  color: #fff;
+  background: var(--hero-image) var(--hero-position) / cover no-repeat;
+  margin-top: -1px;
+}
+.hero::before {
   content: '';
-  position: fixed; inset: 0; z-index: -2;
-  background: var(--backdrop-image) center / cover no-repeat;
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgb(10 10 12 / calc(var(--hero-dim) + 0.3)), rgb(10 10 12 / var(--hero-dim)) 55%, rgb(10 10 12 / 0.1));
 }
-body::after {
-  content: '';
-  position: fixed; inset: 0; z-index: -1;
-  background: rgb(8 8 10 / var(--backdrop-dim));
-  backdrop-filter: blur(var(--backdrop-blur));
-}
-/* The About page gets its own photo and a lighter veil. */
-body[data-page='about']::before { background-image: var(--backdrop-image-about); }
-body[data-page='about']::after {
-  background: rgb(8 8 10 / var(--backdrop-dim-about));
-  backdrop-filter: blur(var(--backdrop-blur-about));
+.hero .wrap { position: relative; padding-block: 3rem 3.2rem; }
+.hero .label { color: rgb(255 255 255 / 0.8); }
+.hero h1 {
+  font-size: clamp(2.6rem, 1.6rem + 4.5vw, 4.6rem);
+  line-height: 1.02;
+  margin: 0.5rem 0 0;
+  color: #fff;
 }
 
-body { background: transparent; }
+/* Home page drops the top padding so the hero sits under the header. */
+body[data-page='home'] main { padding-top: 0; }
 
-/* Header and footer become translucent bars over the photo. */
-.site-header {
-  background: rgb(8 8 10 / 0.55);
-  border-bottom-color: rgb(255 255 255 / 0.12);
+/* ── Sections ─────────────────────────────────────────────────────────── */
+.section { margin-top: 4.5rem; }
+.section:first-child { margin-top: 3.5rem; }
+.section-head {
+  display: flex; align-items: baseline; gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.7rem; margin-bottom: 1.6rem;
 }
-.brand { color: #fff; }
-.site-nav a { color: rgb(255 255 255 / 0.72); }
-.site-nav a:hover, .site-nav a[aria-current='page'] { color: #fff; }
-.theme-toggle { color: rgb(255 255 255 / 0.72); border-color: rgb(255 255 255 / 0.22); }
-.theme-toggle:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+.section-head h2 { margin: 0; font-size: 1.6rem; }
+.section-head .more { margin-left: auto; font-size: 0.9rem; text-decoration: none; }
+.section-lede { color: var(--text-muted); max-width: 38em; margin-top: -0.6rem; }
 
-.site-footer {
-  background: rgb(8 8 10 / 0.55);
-  border-top-color: rgb(255 255 255 / 0.12);
-  color: rgb(255 255 255 / 0.7);
-}
-.site-footer a { color: rgb(255 255 255 / 0.7); }
-.site-footer a:hover { color: #fff; }
+.intro-text { max-width: 40em; font-size: 1.08rem; }
+.intro-text em { font-family: var(--font-heading); font-style: italic; font-weight: 600; color: var(--text); }
 
-/* The reading panel. */
-main { padding-block: 3rem 5rem; }
-main > .column, main > .wrap {
-  background: color-mix(in srgb, var(--bg) calc(var(--card-fade) * 100%), transparent);
-  border-radius: var(--radius);
-  padding-block: 3rem;
-  box-shadow: 0 12px 44px rgb(0 0 0 / 0.38);
+.cta-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.3rem; align-items: center; margin-top: 1.6rem; }
+.cta-row a { text-decoration: none; font-size: 0.95rem; }
+.cta-row .primary {
+  background: var(--text); color: var(--bg);
+  padding: 0.5rem 1rem; border-radius: var(--radius); font-weight: 500;
 }
+.cta-row .primary:hover { background: var(--accent); }
+.cta-row a:not(.primary) { color: var(--text-muted); }
+.cta-row a:not(.primary):hover { color: var(--accent); }
 
-@media (max-width: 520px) {
-  main { padding-block: 1.5rem 3rem; }
-  main > .column, main > .wrap { padding-block: 2rem; border-radius: 0; }
+/* ── Project cards ────────────────────────────────────────────────────── */
+.projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+.project {
+  display: flex; flex-direction: column;
+  text-decoration: none; color: inherit;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-soft);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
+.project:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 14px 34px rgb(0 0 0 / 0.1); }
+.project:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.project .media { aspect-ratio: 4 / 3; background: #fff; overflow: hidden; }
+.project .media img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 0;
+  transition: transform 0.4s ease;
+}
+.project .media.contain img { object-fit: contain; padding: 0.8rem; }
+.project:hover .media img { transform: scale(1.03); }
+.project .body { padding: 1.1rem 1.2rem 1.3rem; display: grid; gap: 0.35rem; }
+.project .top { display: flex; justify-content: space-between; gap: 1rem; }
+.project h3 { margin: 0.1rem 0 0; font-size: 1.45rem; }
+.project p { margin: 0; color: var(--text-muted); font-size: 0.95rem; }
+.project .go { color: var(--accent); font-family: var(--font-mono); font-size: 0.82rem; margin-top: 0.4rem; }
+
+/* ── Blog teaser on the home page ─────────────────────────────────────── */
+.blog-teaser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 2.5rem; }
+.blog-teaser .post-list { margin: 0; }
+@media (max-width: 760px) { .blog-teaser { grid-template-columns: 1fr; gap: 1rem; } }
+
+/* ── Project page / CV: dated lists ───────────────────────────────────── */
+.timeline { list-style: none; padding: 0; margin: 0 0 1rem; }
+.timeline li {
+  display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem;
+  padding: 0.85rem 0; border-bottom: 1px solid var(--border); margin: 0;
+}
+.timeline li:first-child { border-top: 1px solid var(--border); }
+.timeline .when { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); padding-top: 0.2rem; }
+.timeline strong { display: block; font-weight: 600; }
+.timeline span { color: var(--text-muted); font-size: 0.95rem; }
+@media (max-width: 520px) { .timeline li { grid-template-columns: 1fr; gap: 0.2rem; } }
+
+.page-head { margin-bottom: 2.5rem; }
+.page-head h1 { margin: 0.4rem 0 0.6rem; }
+.page-head p { color: var(--text-muted); font-size: 1.08rem; margin: 0; }
+
+.figure-wide { margin: 2rem 0; }
+.figure-wide img { margin-inline: auto; max-height: 34rem; width: auto; }

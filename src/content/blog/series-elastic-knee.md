@@ -1,0 +1,124 @@
+---
+title: "A spring in the knee"
+date: 2026-12-01
+description: "Series elastic actuation, pretension, and why my first tensioner had to go"
+tags: ["Robotics", "Hardware"]
+draft: true
+project: helios
+---
+
+In the last post I picked the actuators. The knee is driven by an AKE90-8 sitting up in the thigh, and the torque gets down to the knee through a pair of Dyneema tendons. This post is about what sits between the motor and the knee: a spring. Why I want one, how stiff it should be, the first system I built around it, and why I had to throw that system away.
+
+## Why put a spring in a robot?
+
+Intuitively you want your transmission to be as stiff as possible. The motor turns, the joint turns, done. So why would I deliberately make it soft?
+
+A series elastic actuator puts a spring in the force path between the motor and the joint. That buys you a few things:
+
+- **Impacts.** When the foot hits the ground, the spring takes the shock first. The motor and its gearbox don't feel the full hit, and they get a few milliseconds to react.
+- **Energy storage.** A spring can store energy during landing and give it back during the push off, just like our tendons do when we jump.
+- **Force sensing.** If you know the spring rate and measure its deflection, you know the force. The spring becomes a load cell for free.
+
+## The challenges
+
+Of course there's a catch. A spring between the motor and the joint means the motor no longer directly controls the joint position. Under load the knee sags by
+
+$$
+\delta\,[\mathrm{rad}] = \frac{\tau\,[\mathrm{N\,m}]}{k\,[\mathrm{N\,m/rad}]}
+$$
+
+and the motor has to wind up the spring before any torque arrives at the knee. The motor can only turn so fast, so the softer the spring, the slower the torque can build. A landing is over in 20 to 50 ms, so if the spring is too soft the knee simply buckles before the motor catches up.
+
+Too stiff, on the other hand, and the spring does nothing. No impact filtering, no storage, you might as well bolt the motor straight to the joint.
+
+Another thing I had to wrap my head around: the motor's controller sits in series with the spring. It can make the knee feel *softer* than the spring, but never stiffer. So the spring should be chosen for the things only a spring can do, and the controller handles the rest.
+
+## The target stiffness
+
+Weighing those two ends against each other, sag under load, how fast torque can build up, bounce frequencies of the leg and some published work on jumping robots (Paluska and Herr), I landed on a target of
+
+$$
+k_{\mathrm{target}} \approx 900\,\mathrm{N\,m/rad}
+$$
+
+At the knee's peak torque of 245 N m that's about 15° of sag. Soft enough to filter impacts, stiff enough that the motor can keep up.
+
+## Pretension: why tendons need it
+
+Before going further, there's one thing about tendons that shapes everything else. A tendon can only pull. To drive a knee both ways you need two of them, one in front to extend and one behind to flex, both wrapped around a drum on the knee axis. The knee torque is the drum radius times the difference between the two pulls:
+
+$$
+\tau\,[\mathrm{N\,m}] = r\,[\mathrm{m}] \cdot \left(T_{\mathrm{front}} - T_{\mathrm{back}}\right)\,[\mathrm{N}]
+$$
+
+If both tendons were just hanging there loosely, the slack one would flop around. You'd get backlash every time the torque changes direction, and a slack tendon can jump off its drum. So we pretension both tendons with the same force $T_0$. When the motor pulls, one side gains $\Delta T$ and the other loses $\Delta T$. As long as the loose side never reaches zero, both tendons stay taut, both springs stay active, and the knee has no backlash.
+
+The motor can never pull harder than its peak torque, so the pretension follows directly from the motor's 170 N m and the 38 mm capstan radius, plus a 20 % margin for the rotor's inertia and friction:
+
+$$
+T_0\,[\mathrm{N}] = 1.2 \cdot \frac{\tau_{m,\mathrm{peak}}\,[\mathrm{N\,m}]}{2\,r_m\,[\mathrm{m}]} = 1.2 \cdot \frac{170}{2 \cdot 0.038} \approx 2.68\,\mathrm{kN}
+$$
+
+At the motor's peak the tight tendon sees 4.92 kN and the loose one is still holding 0.44 kN. That's a lot of force sitting in a leg permanently, which is also why the tendon is DM20 Dyneema, a grade that barely creeps.
+
+## The first system: springs, pulleys and idlers
+
+The first idea, the one I worked on for most of November, put the spring on a loop beside the tendon. The tendon runs over two fixed guide pulleys and around an idler pulley. A die spring pushes the idler away from the tendon, and the tension pulls it back with both legs of the loop. A screw coaxial with the spring sets the pretension.
+
+![The first tensioner, two mirrored idler modules with die springs in the thigh](/images/idler-tensioner.jpg)
+
+The nice thing about this layout is that the spring housing is fixed to the thigh while the tendon slides through the loop. The catch is that the spring sees **twice** the tendon tension and moves half the tendon stretch, so for the same joint stiffness it needs to be four times stiffer and carry twice the force:
+
+$$
+k\,[\mathrm{N\,m/rad}] = \frac{k_s\,[\mathrm{N/m}] \cdot r^2\,[\mathrm{m^2}]}{2}
+$$
+
+With an HPC R206810 die spring (709 N/mm) on each tendon and the 54.75 mm knee drum, that came out at about **17 N m/°, or roughly 975 N m/rad** including the stretch of the tendon. Right on target.
+
+## Why it didn't work
+
+So the stiffness was perfect. Problem solved, right? WRONG!
+
+Each module needed a big spring rated for twice the tendon load, an idler, two guide pulleys, bearings, a carriage that slides, a preload screw and a housing to hold it all. Two of those per knee came to **3.38 kg per leg**, all of it in the thigh. On top of that the thigh was so full of hardware that there was no room left to route the ankle tendons through it.
+
+The whole thigh had ballooned to about 12.8 kg against a budget of 6.4 kg in the simulation model. A walking robot doesn't forgive that, every gram in the leg has to be swung back and forth with every step. It had to go.
+
+## The new system: a spring link at the end of the tendon
+
+The way out came from looking at where the tendon ends. Both tendons wrap the knee drum and are fixed to the shank, and the drum and shank rotate together. So if the spring sits at the very end of the tendon, bolted to the shank, it never has to travel anywhere. It just sits there and stretches.
+
+![The new in-line spring link, bolted to the shank](/images/spring-link.jpg)
+
+Each tendon now ends in a small in-line link. The tendon eye sits on a shoulder screw in the clevis (purple), which is part of a pin that pushes on a die spring inside the housing (blue). The housing is bolted and dowelled to the shank. Because the spring is directly in line, it only sees the tendon tension $T$, not $2T$, so a much smaller spring does the job. It's now an HPC R206708, 40 mm across and 51 mm long.
+
+Each link weighs about 0.53 kg, so about **1.06 kg per leg** instead of 3.38 kg, and it's on the shank instead of crammed into the thigh. The thigh is now free for the ankle tendons.
+
+## The compromise on stiffness
+
+Nothing is free though. An in-line spring isn't softened by the loop anymore, and with both pretensioned springs active the knee stiffness becomes
+
+$$
+k\,[\mathrm{N\,m/rad}] = 2\,k_s\,[\mathrm{N/m}] \cdot r^2\,[\mathrm{m^2}]
+$$
+
+With the R206708 (628 N/mm) and the tendon stretch in series, that's about **45 N m/°, or roughly 2580 N m/rad**. Almost three times stiffer than the target, and the sag at peak drops from about 15° to about 5°.
+
+Why not just use a softer spring? To hit 900 N m/rad in line, the spring would need around 150 N/mm and about 33 mm of travel at peak. Die springs only take about a quarter of their length in travel, so that's a spring well over 100 mm long, plus its housing, hanging off the lower leg. That is exactly the weight I was trying to get rid of.
+
+So the trade is: a stiffer knee that still has real compliance, still filters the sharpest part of an impact and still works as a force sensor, for about 2.3 kg less per leg. I'll take it.
+
+## Setting the pretension
+
+The pretension is set with the orange collar on top of the link. It screws into the housing on an M42 fine thread and compresses the spring from above. Turning it with a hook spanner raises the tension, the pin underneath can't rotate, so the tendon never twists. The thread is self locking under load, and a brass tipped set screw locks it as a backup.
+
+My first instinct was to count collar turns. It turns out that doesn't work, because both tendons form one closed loop with the motor and their stretch shares the travel, so one turn only adds 0.26 to 0.36 kN. Instead I read the gap between the clevis and the collar: every 1 mm of spring compression is 0.63 kN. The target pretension of 2.68 kN is 4.27 mm of spring travel.
+
+Since the spring is running closer to its rating than I'd like, there's also a hard stop inside the link. At 9.5 mm of travel (5.95 kN) the pin shoulder lands on the collar and the link goes rigid. At the motor's peak the spring only reaches 7.83 mm, so the stop is never touched in normal use. It's there for the day something goes wrong.
+
+## Next steps
+
+The links have gone from 16 parts to 11 over a few rounds of simplification, and the design is now in the main CAD model. Next up are the drawings so the parts can be machined, and a bench test: one link, a load cell, and 100 000 cycles to see whether the spring survives.
+
+Thanks for reading!
+
+-Sencan

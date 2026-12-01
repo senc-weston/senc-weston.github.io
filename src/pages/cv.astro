@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, social } from '../site.config.mjs';
+
+// ── Edit your CV here. Each entry: when, what, detail. ───────────────────
+// TODO (Sencan): dates and the CubeSat team name are my best guess from the
+// "Background" post. Check them, and fill in the missing entries.
+const education = [
+  { when: '2023 – now', what: 'BSc Mechanical Engineering, ETH Zürich', detail: 'Bachelor thesis: HELIOS, tendon-driven humanoid legs' },
+];
+const experience = [
+  { when: '2025 – 2026', what: 'ORBIT, focus project, ETH Zürich', detail: 'Mechanical design: arm, then owner of the torso and hip' },
+  { when: '2024 – 2025', what: 'CubeSat student team', detail: 'Thermal testing engineer' },
+];
+const skills = [
+  { when: 'CAD', what: 'Autodesk Fusion', detail: 'Assemblies, topology optimisation, generative design' },
+  { when: 'Manufacturing', what: 'CNC machining, 3D printing', detail: 'Design for machining, standard parts' },
+  { when: 'Simulation', what: 'URDF, MuJoCo, RL', detail: 'Actuator sizing from simulated gaits' },
+];
+const email = social.find((s) => s.label === 'Email')?.href;
+---
+<Base title="CV" description={`CV of ${site.author}.`}>
+  <header class="page-head">
+    <span class="label">{site.tagline}</span>
+    <h1>{site.author}</h1>
+    <p>Mechanical engineer building robots. <a href={email}>Get in touch →</a></p>
+  </header>
+
+  <h2>Education</h2>
+  <ul class="timeline">
+    {education.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
+  </ul>
+
+  <h2>Experience</h2>
+  <ul class="timeline">
+    {experience.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
+  </ul>
+
+  <h2>Skills</h2>
+  <ul class="timeline">
+    {skills.map((e) => <li><span class="when">{e.when}</span><div><strong>{e.what}</strong><span>{e.detail}</span></div></li>)}
+  </ul>
+</Base>

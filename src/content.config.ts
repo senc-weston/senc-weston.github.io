@@ -11,6 +11,7 @@ const blog = defineCollection({
     description: z.string().optional(),   // one-line summary, shown in the list
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),    // true = written but not published
+    project: z.string().optional(),       // e.g. "helios": also listed on that project's page
   }),
 });
 

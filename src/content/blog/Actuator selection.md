@@ -4,6 +4,7 @@ date: 2026-10-19
 description: "Actuator sizing and selection"
 tags: ["Robotics", "Hardware"]
 draft: false
+project: helios
 ---
 
 How do you know whether your selection of actuators is suitable? When we build robots we are spoilt by choice of actuators, there are so many different kinds with differing strengths and weaknesses.

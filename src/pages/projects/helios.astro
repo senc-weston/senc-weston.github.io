@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/posts';
+
+// Every post with `project: helios` in its frontmatter shows up here.
+const posts = (await getPosts()).filter((p) => p.data.project === 'helios');
+---
+<Base title="HELIOS legs" description="HELIOS: tendon-driven humanoid robot legs with a series-elastic knee. Bachelor thesis, ETH Zürich.">
+  <a class="back-link" href="/#projects">&larr; Projects</a>
+  <header class="page-head">
+    <span class="label">Bachelor thesis · ETH Zürich · 2026</span>
+    <h1>HELIOS legs</h1>
+    <p>Hybrid, tendon-driven humanoid robot legs that should walk, jump and catch themselves.</p>
+  </header>
+
+  <p>
+    After ORBIT, I wanted our robot to stand on its own two legs. HELIOS is that leg: the heavy
+    actuators sit up near the hip, and Dyneema tendons carry the torque down to the knee and ankle.
+    That keeps the lower leg light, so the leg can swing fast.
+  </p>
+  <p>
+    The knee is series-elastic: each tendon ends in a die-spring link bolted to the shank, which
+    takes the hit when the foot lands and lets the knee sense its own load. The ankle is driven
+    rigidly through the knee by two smaller actuators.
+  </p>
+
+  <figure class="figure-wide">
+    <img src="/images/helios-leg.jpg" alt="CAD render of the HELIOS leg: thigh frame, knee drum and shank with two spring links" />
+    <figcaption>The current V1 leg in CAD.</figcaption>
+  </figure>
+
+  <h2>At a glance</h2>
+  <ul class="timeline">
+    <li><span class="when">Actuators</span><div><strong>CubeMars AKE90-8 (hip, knee), AK10-9 (ankle)</strong><span>Quasi-direct drives, chosen in simulation</span></div></li>
+    <li><span class="when">Knee</span><div><strong>245 N m peak, 0 to 125°</strong><span>Capstan to knee drum, ratio 1.44, 5 mm Dyneema tendons</span></div></li>
+    <li><span class="when">Compliance</span><div><strong>Series-elastic knee, ≈ 45 N m/°</strong><span>Two pretensioned die-spring links on the shank</span></div></li>
+    <li><span class="when">Status</span><div><strong>Detailed design, V1</strong><span>Drawings and bench tests next</span></div></li>
+  </ul>
+
+  <h2>Updates</h2>
+  {posts.length > 0
+    ? <PostList posts={posts} />
+    : <p class="muted">No posts yet.</p>}
+</Base>

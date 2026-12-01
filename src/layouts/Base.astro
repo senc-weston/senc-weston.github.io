@@ -7,6 +7,7 @@ import 'katex/dist/katex.min.css';
 
 const { title, description = site.description, wide = false, page = 'default' } = Astro.props;
 const pageTitle = title ? `${title} · ${site.title}` : `${site.title} · ${site.tagline}`;
+const hasHero = Astro.slots.has('hero');
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
 ---
 <!doctype html>
@@ -18,7 +19,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={site.title} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.title} · ${site.blogTitle}`} href="/rss.xml" />
 
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -26,11 +27,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- To use a Google Font, uncomment these two lines and put the font's
-         name first in --font-body or --font-heading in src/styles/theme.css
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650&display=swap" />
-    -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,600&display=swap" />
 
     <!-- Sets the colour theme before the page paints, so it never flashes. -->
     <script is:inline>
@@ -45,6 +44,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url);
   <body data-page={page}>
     <Header />
     <main>
+      {hasHero && <slot name="hero" />}
       <div class={wide ? 'wrap' : 'column'}>
         <slot />
       </div>
