@@ -34,10 +34,11 @@ const moves = [
   .rg-bar button {
     font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.02em;
     background: var(--bg); color: var(--text-muted);
-    border: 1px solid var(--border); border-radius: 999px;
-    padding: 0.2rem 0.6rem; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 2px;
+    padding: 0.25rem 0.6rem; cursor: pointer;
   }
-  .rg-bar button:hover, .rg-bar button[aria-pressed='true'] { color: var(--rg-hi, var(--accent)); border-color: var(--rg-hi, var(--accent)); }
+  .rg-bar button:hover { color: var(--button); border-color: var(--button); }
+  .rg-bar button[aria-pressed='true'] { background: var(--button); border-color: var(--button); color: var(--button-text); }
   .rg-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .rg-pause { margin-left: auto; }
 </style>

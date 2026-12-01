@@ -6,21 +6,21 @@
 
 :root {
   /* ── Typography ───────────────────────────────────────────────────────── */
-  --font-heading: "Source Serif 4", Georgia, serif;      /* titles           */
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-heading: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;  /* titles */
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; /* small labels, dates */
 
   --text-size: 1.0625rem;
   --text-line: 1.7;
   --title-weight: 600;
-  --title-tracking: -0.015em;
+  --title-tracking: -0.025em;
 
   /* ── Layout ───────────────────────────────────────────────────────────── */
   --content-width: 42rem;      /* reading column (posts, CV)     */
   --wide-width: 64rem;         /* home page, header, footer      */
   --gutter: 1.5rem;
   --block-gap: 1.4em;
-  --radius: 6px;
+  --radius: 3px;
 
   /* ── Hero photo (top of the home page) ────────────────────────────────
      --hero-dim: how dark the veil over the photo is (0 = none).         */
@@ -29,13 +29,16 @@
   --hero-position: center 62%;  /* which part of the photo stays in view */
 
   /* ── Light colours ────────────────────────────────────────────────────── */
-  --bg: #f7f6f2;               /* paper                          */
-  --bg-soft: #efede7;          /* cards, code blocks, hover      */
+  --bg: #fcfcfb;               /* near-white                     */
+  --bg-soft: #f2f3f3;          /* cards, code blocks, hover      */
   --text: #17181a;
   --text-muted: #5f6166;       /* dates, captions                */
-  --border: #dedbd3;
+  --border: #e3e5e6;
   --accent: #b4441b;           /* links, highlights: HELIOS orange */
   --accent-soft: #f3e1d7;      /* tag chips, selection           */
+  --button: #0d9488;           /* buttons: turquoise             */
+  --button-hover: #0f766e;
+  --button-text: #ffffff;
 }
 
 :root[data-theme='dark'] {
@@ -46,4 +49,7 @@
   --border: #2d2e31;
   --accent: #f08a5d;
   --accent-soft: #3a2419;
+  --button: #2dd4bf;
+  --button-hover: #5eead4;
+  --button-text: #06201d;
 }

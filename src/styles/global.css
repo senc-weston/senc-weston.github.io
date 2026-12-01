@@ -149,7 +149,7 @@ html[data-theme='dark'] .theme-toggle .moon { display: block; }
 /* ── Tags ─────────────────────────────────────────────────────────────── */
 .tag {
   display: inline-block; background: var(--accent-soft); color: var(--accent);
-  border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.78rem;
+  border-radius: 2px; padding: 0.1rem 0.5rem; font-size: 0.78rem;
   text-decoration: none; line-height: 1.6;
 }
 .tag:hover { filter: brightness(0.95); }
@@ -230,15 +230,15 @@ body[data-page='home'] main { padding-top: 0; }
 .section-lede { color: var(--text-muted); max-width: 38em; margin-top: -0.6rem; }
 
 .intro-text { max-width: 40em; font-size: 1.08rem; }
-.intro-text em { font-family: var(--font-heading); font-style: italic; font-weight: 600; color: var(--text); }
+.intro-text em { font-family: var(--font-heading); font-style: normal; font-weight: 600; color: var(--text); }
 
 .cta-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.3rem; align-items: center; margin-top: 1.6rem; }
 .cta-row a { text-decoration: none; font-size: 0.95rem; }
 .cta-row .primary {
-  background: var(--text); color: var(--bg);
-  padding: 0.5rem 1rem; border-radius: var(--radius); font-weight: 500;
+  background: var(--button); color: var(--button-text);
+  padding: 0.5rem 1rem; border-radius: 2px; font-weight: 500;
 }
-.cta-row .primary:hover { background: var(--accent); }
+.cta-row .primary:hover { background: var(--button-hover); }
 .cta-row a:not(.primary) { color: var(--text-muted); }
 .cta-row a:not(.primary):hover { color: var(--accent); }
 
