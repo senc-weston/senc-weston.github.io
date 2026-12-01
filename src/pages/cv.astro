@@ -41,7 +41,8 @@ const sections = [
 const email = social.find((s) => s.label === 'Email')?.href;
 ---
 <Base title="CV" description={`CV of ${site.author}, hardware robotics engineer.`}>
-  <header class="page-head">
+  <header class="page-head cv-head">
+    <img class="portrait-cv" src="/images/portrait.jpg" alt="Sencan Weston" width="140" height="140" />
     <span class="label">Hardware Robotics Engineer</span>
     <h1>{site.author}</h1>
     <p>
