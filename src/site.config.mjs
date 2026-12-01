@@ -29,7 +29,6 @@ export const nav = [
   { label: 'Projects', href: '/#projects' },
   { label: 'RoboBlog', href: '/blog' },
   { label: 'About', href: '/about' },
-  { label: 'CV', href: '/cv' },
 ];
 
 // Project cards on the home page, in this order.
