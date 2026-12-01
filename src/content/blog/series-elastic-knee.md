@@ -1,7 +1,7 @@
 ---
 title: "An elastic escapade"
 date: 2026-12-01
-description: "Series elastic actuation, pretension, and why my first tensioner had to go"
+description: "Series elastic actuation, pretension, and working with hard constraints"
 tags: ["Robotics", "Hardware"]
 draft: true
 project: helios
