@@ -45,7 +45,7 @@ At the knee's peak torque of 245 N m that's about 15° of sag. Soft enough to fi
 
 ## Pretension: why tendons need it
 
-Before going further, there's one thing about tendons that shapes everything else. A tendon can only pull. To drive a knee both ways you need two of them, one in front to extend and one behind to flex, both wrapped around a drum on the knee axis. The knee torque is the drum radius times the difference between the two pulls:
+Before going further, there's one thing about tendons that shapes everything else. A tendon can only pull. To drive a knee both ways you need two of them, one in front to extend and one behind to flex, both wrapped around a drum on the knee axis. The torque transmitted to the knee is the difference in tension between the two tendons, multiplied by the drum radius:
 
 $$
 \tau\,[\mathrm{N\,m}] = r\,[\mathrm{m}] \cdot \left(T_{\mathrm{front}} - T_{\mathrm{back}}\right)\,[\mathrm{N}]
