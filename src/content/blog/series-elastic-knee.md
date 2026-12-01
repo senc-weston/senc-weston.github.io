@@ -131,7 +131,7 @@ Since the spring is running closer to its rating than I'd like, there's also a h
 
 ## Next steps
 
-The links have gone from 16 parts to 11 over a few rounds of simplification, and the design is now in the main CAD model. Next up are the drawings so the parts can be machined, and a bench test with one link, a load cell and 100 000 cycles to see whether the spring survives.
+Now that the actuators and the transmission are picked, it's time to build everything that holds them together. Next up are the links and joints of the leg, so the whole system can finally be assembled into one walking piece of hardware.
 
 ## References
 

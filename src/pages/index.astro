@@ -1,13 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
-import LegWalker from '../components/LegWalker.astro';
+import RobotGlyphs from '../components/RobotGlyphs.astro';
 import { getPosts } from '../lib/posts';
 import { site, projects, social } from '../site.config.mjs';
 
 const allPosts = await getPosts();
 const latest = allPosts.slice(0, 3);
-const springPost = allPosts.some((p) => p.id === 'series-elastic-knee') ? '/blog/series-elastic-knee' : null;
 const link = (label) => social.find((s) => s.label === label)?.href;
 const isExternal = (href) => href.startsWith('http');
 ---
@@ -25,7 +24,7 @@ const isExternal = (href) => href.startsWith('http');
         </p>
         <p>
           <em>Now.</em> For my bachelor thesis I'm making a humanoid walk on its own two legs:
-          HELIOS, hybrid tendon-driven legs with a series-elastic knee. These ones →
+          HELIOS, hybrid tendon-driven legs with a series-elastic knee.
         </p>
       </div>
       <div class="cta-row">
@@ -37,7 +36,7 @@ const isExternal = (href) => href.startsWith('http');
         <a href={link('LinkedIn')} rel="me noopener">LinkedIn ↗</a>
       </div>
     </div>
-    <LegWalker springPost={springPost} />
+    <RobotGlyphs />
   </section>
 
   <!-- ── Projects ───────────────────────────────────────────────────────── -->

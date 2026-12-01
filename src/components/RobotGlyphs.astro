@@ -1,0 +1,568 @@
+---
+// Robots drawn from text glyphs. Two scenes alternate:
+//   legs   — the HELIOS legs (V1) walking in place
+//   helios — the full four-armed HELIOS, with selectable movements
+// Hover a part to see the subsystem's name. Drag to rotate, double-click to reset.
+// URL options for trying things out: ?palette=  ?scene=legs|helios  ?move=float|wave|climb|curl
+const { palette = 'spectrum' } = Astro.props;
+const moves = [
+  ['float', 'Float'],
+  ['wave', 'Wave'],
+  ['climb', 'Climb'],
+  ['curl', 'Curl'],
+];
+---
+<div class="robot-glyphs" data-robot-glyphs data-palette={palette}>
+  <canvas aria-label="HELIOS drawn from text symbols: the legs walking in place, then the full four-armed robot moving. Hover a part to see its name."></canvas>
+  <div class="rg-bar">
+    <div class="rg-group" role="group" aria-label="Scene">
+      <button type="button" data-scene="legs">Legs</button>
+      <button type="button" data-scene="helios">HELIOS</button>
+    </div>
+    <div class="rg-group rg-moves" role="group" aria-label="HELIOS movement">
+      {moves.map(([id, name]) => <button type="button" data-move={id}>{name}</button>)}
+    </div>
+    <button class="rg-pause" type="button" aria-pressed="false">Pause</button>
+  </div>
+</div>
+
+<style>
+  .robot-glyphs { position: relative; }
+  canvas { display: block; width: 100%; height: clamp(460px, 74vh, 680px); cursor: grab; touch-action: pan-y; user-select: none; }
+  .rg-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--border); }
+  .rg-group { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .rg-moves[hidden] { display: none; }
+  .rg-bar button {
+    font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.02em;
+    background: var(--bg); color: var(--text-muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 0.2rem 0.6rem; cursor: pointer;
+  }
+  .rg-bar button:hover, .rg-bar button[aria-pressed='true'] { color: var(--rg-hi, var(--accent)); border-color: var(--rg-hi, var(--accent)); }
+  .rg-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .rg-pause { margin-left: auto; }
+</style>
+
+<script>
+  // ═══ Types & colours ═══════════════════════════════════════════════════════
+  type Kind = 'frame' | 'actuator' | 'tendon' | 'spring' | 'drum';
+  type Pal = Record<Kind | 'hi', string>;
+  const PALETTES: Record<string, { light: Pal; dark: Pal }> = {
+    // default: black frames (white in dark mode), magenta actuators, blue tendons, yellow springs; orange highlight
+    spectrum: {
+      light: { frame: '#17181a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#8a8c91', hi: '#e2541b' },
+      dark:  { frame: '#ecebe6', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#8f9196', hi: '#fb923c' },
+    },
+    fusion: {
+      light: { frame: '#b4441b', actuator: '#77736b', tendon: '#2b2c2f', spring: '#2f6db5', drum: '#3c3d40', hi: '#1f5fd6' },
+      dark:  { frame: '#e0714a', actuator: '#a9a59c', tendon: '#e9e8e4', spring: '#7fb0f0', drum: '#cfcdc7', hi: '#6fa8ff' },
+    },
+    blueprint: {
+      light: { frame: '#2a5b9c', actuator: '#d0861a', tendon: '#1c1d20', spring: '#1b8f7a', drum: '#3d4250', hi: '#c2361b' },
+      dark:  { frame: '#7aa7e6', actuator: '#f0ad48', tendon: '#eceae4', spring: '#5cd0b5', drum: '#c9ccd6', hi: '#ff7a59' },
+    },
+  };
+
+  // ═══ Tiny 3D kit: y down, x forward, z lateral ═════════════════════════════
+  type M = number[]; // 3×3 row-major
+  type V = [number, number, number];
+  const I: M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const mul = (a: M, b: M): M => [
+    a[0] * b[0] + a[1] * b[3] + a[2] * b[6], a[0] * b[1] + a[1] * b[4] + a[2] * b[7], a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+    a[3] * b[0] + a[4] * b[3] + a[5] * b[6], a[3] * b[1] + a[4] * b[4] + a[5] * b[7], a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+    a[6] * b[0] + a[7] * b[3] + a[8] * b[6], a[6] * b[1] + a[7] * b[4] + a[8] * b[7], a[6] * b[2] + a[7] * b[5] + a[8] * b[8],
+  ];
+  const app = (m: M, x: number, y: number, z: number): V => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+  // Rz > 0 swings a hanging limb forward (+x); Rx > 0 swings it towards +z; Ry twists about the vertical
+  const Rz = (a: number): M => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; };
+  const Rx = (a: number): M => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
+  const Ry = (a: number): M => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+
+  interface Node { parent: number; off: V }
+  interface Pt { node: number; x: number; y: number; z: number; sub: string; kind: Kind }
+  // R: each node's rotation relative to its parent. T: optional offset that replaces the node's fixed one.
+  interface Pose { R: M[]; T?: (V | null)[]; root?: V }
+  interface Scene {
+    id: string; nodes: Node[]; pts: Pt[]; names: Record<string, string>; glyphs: Record<string, string>;
+    yMid: number; height: number; width: number; caption: string; ground?: number;
+    pose(t: number, move: string): Pose;
+  }
+
+  class Builder {
+    pts: Pt[] = []; nodes: Node[] = [];
+    n = 0; sub = 'frame'; kind: Kind = 'frame';
+    node(parent: number, off: V) { this.nodes.push({ parent, off }); return this.nodes.length - 1; }
+    at(n: number, sub: string, kind: Kind) { this.n = n; this.sub = sub; this.kind = kind; return this; }
+    p(x: number, y: number, z: number) { this.pts.push({ node: this.n, x, y, z, sub: this.sub, kind: this.kind }); }
+    line(a: V, b: V, n: number) { for (let i = 0; i <= n; i++) { const t = i / n; this.p(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); } }
+    disc(c: V, r: number, w: number, axis: 'x' | 'y' | 'z', n: number) {
+      for (let i = 0; i < n; i++) {
+        const t = (i / n) * Math.PI * 2, layer = (i % 2 ? 0.5 : -0.5) * w;
+        const rr = i % 5 === 0 ? r * (0.35 + 0.5 * ((i / 5) % 2)) : r;
+        const a = Math.cos(t) * rr, b = Math.sin(t) * rr;
+        if (axis === 'z') this.p(c[0] + a, c[1] + b, c[2] + layer);
+        else if (axis === 'x') this.p(c[0] + layer, c[1] + b, c[2] + a);
+        else this.p(c[0] + a, c[1] + layer, c[2] + b);
+      }
+    }
+    ring(c: V, r: number, axis: 'x' | 'y' | 'z', n: number) { this.disc(c, r, 0, axis, n); }
+    helix(c: V, r: number, len: number, turns: number, axis: 'y' | 'z', n: number) {
+      for (let i = 0; i < n; i++) {
+        const t = i / n, a = t * Math.PI * 2 * turns, s = (t - 0.5) * len;
+        if (axis === 'z') this.p(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + s);
+        else this.p(c[0] + Math.cos(a) * r, c[1] + s, c[2] + Math.sin(a) * r);
+      }
+    }
+    polyXY(xy: number[][], z: number, step = 0.013) {
+      for (let i = 0; i < xy.length; i++) {
+        const [x0, y0] = xy[i], [x1, y1] = xy[(i + 1) % xy.length];
+        this.line([x0, y0, z], [x1, y1, z], Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / step)));
+      }
+    }
+    polyYZ(yz: number[][], x: number, step = 0.016) {
+      for (let i = 0; i < yz.length; i++) {
+        const [y0, z0] = yz[i], [y1, z1] = yz[(i + 1) % yz.length];
+        this.line([x, y0, z0], [x, y1, z1], Math.max(2, Math.round(Math.hypot(y1 - y0, z1 - z0) / step)));
+      }
+    }
+    // surface of revolution about the local y axis, radius r(t) for t in 0..1 from y0 to y1
+    shell(y0: number, y1: number, r: (t: number) => number, rings: number, per: number) {
+      for (let k = 0; k < rings; k++) {
+        const t = rings === 1 ? 0.5 : k / (rings - 1), y = y0 + (y1 - y0) * t, rr = r(t);
+        for (let i = 0; i < per; i++) { const a = (i / per) * Math.PI * 2 + k * 0.4; this.p(Math.cos(a) * rr, y, Math.sin(a) * rr); }
+      }
+    }
+    ellipsoid(c: V, rx: number, ry: number, rz: number, rings: number, per: number) {
+      for (let k = 1; k < rings; k++) {
+        const v = (k / rings) * Math.PI, y = c[1] - Math.cos(v) * ry, s = Math.sin(v);
+        const m = Math.max(6, Math.round(per * s));
+        for (let i = 0; i < m; i++) { const a = (i / m) * Math.PI * 2 + k * 0.5; this.p(c[0] + Math.cos(a) * rx * s, y, c[2] + Math.sin(a) * rz * s); }
+      }
+    }
+  }
+
+  // ═══ Scene 1: the V1 legs, walking in place ════════════════════════════════
+  const THIGH = 0.46, SHANK = 0.42, SIDE = 0.175;
+
+  function buildLegs(): Scene {
+    const B = new Builder();
+    const pelvis = B.node(-1, [0, 0, 0]);
+    B.at(pelvis, 'hip', 'frame'); // pelvis bracket across both hips
+    const Zb = SIDE + 0.03;
+    for (let i = 0; i <= 30; i++) { const z = -Zb + (2 * Zb * i) / 30; for (const [x, y] of [[-0.06, -0.19], [0.06, -0.19], [-0.06, -0.23], [0.06, -0.23]]) B.p(x, y, z); }
+
+    const legNodes: Record<number, { thigh: number; shank: number; foot: number }> = {};
+    for (const side of [-1, 1]) {
+      const zc = side * SIDE;
+      // leg points carry their absolute z; the joints only rotate about z, so that's fine
+      const thigh = B.node(pelvis, [0, 0, 0]), shank = B.node(thigh, [0, THIGH, 0]), foot = B.node(shank, [0, SHANK, 0]);
+      legNodes[side] = { thigh, shank, foot };
+
+      B.at(pelvis, 'hip', 'actuator');
+      B.disc([0, 0, zc + side * 0.075], 0.058, 0.05, 'z', 48);                // hip pitch AKE90, outboard
+      B.disc([-0.045, -0.075, zc - side * 0.01], 0.048, 0.045, 'x', 36);       // hip roll AKE90, pointing back
+      B.at(pelvis, 'hip', 'frame'); B.line([0, -0.12, zc - side * 0.02], [0, -0.17, zc - side * 0.06], 5);
+
+      B.at(thigh, 'frame', 'frame');
+      const plate = [[-0.05, -0.05], [0.05, -0.05], [0.07, 0.17], [0.05, THIGH + 0.02], [-0.05, THIGH + 0.02], [-0.075, 0.17]];
+      for (const dz of [-0.045, 0.045]) {
+        B.polyXY(plate, zc + dz);
+        B.ring([-0.03, 0.25, zc + dz], 0.02, 'z', 12); B.ring([0.03, 0.27, zc + dz], 0.022, 'z', 12);
+        B.ring([-0.025, 0.35, zc + dz], 0.02, 'z', 12); B.ring([0.025, 0.37, zc + dz], 0.018, 'z', 10);
+      }
+
+      B.at(thigh, 'transmission', 'actuator'); B.disc([0, 0.13, zc - side * 0.075], 0.055, 0.045, 'z', 44);
+      B.at(thigh, 'transmission', 'drum'); B.helix([0, 0.13, zc], 0.034, 0.07, 6, 'z', 70);
+      B.at(thigh, 'transmission', 'tendon');
+      B.line([0.034, 0.13, zc - 0.012], [0.055, THIGH, zc - 0.012], 22);
+      B.line([-0.034, 0.13, zc + 0.012], [-0.055, THIGH, zc + 0.012], 22);
+
+      B.at(thigh, 'ankle', 'actuator');
+      B.disc([0, 0.2, zc - side * 0.085], 0.042, 0.035, 'z', 34);
+      B.disc([-0.005, 0.27, zc + side * 0.085], 0.042, 0.035, 'z', 34);
+      B.at(thigh, 'ankle', 'tendon');
+      B.line([0.035, 0.2, zc - side * 0.03], [0.02, THIGH, zc - side * 0.03], 14);
+      B.line([-0.03, 0.27, zc + side * 0.03], [-0.02, THIGH, zc + side * 0.03], 12);
+
+      B.at(shank, 'knee', 'drum'); B.disc([0, 0, zc], 0.058, 0.05, 'z', 56);
+
+      B.at(shank, 'frame', 'frame');
+      for (const dz of [-0.02, 0.02]) { B.line([0.02, 0.06, zc + dz], [0.016, SHANK - 0.02, zc + dz], 20); B.line([-0.02, 0.06, zc + dz], [-0.016, SHANK - 0.02, zc + dz], 20); }
+
+      B.at(shank, 'transmission', 'tendon');
+      B.line([0.058, 0, zc], [0.045, 0.1, zc], 9); B.line([-0.058, 0, zc], [-0.045, 0.16, zc], 12);
+      for (const [x, y0, dz] of [[0.045, 0.1, -0.03], [-0.045, 0.16, 0.03]]) {
+        B.at(shank, 'springs', 'spring'); B.helix([x, y0 + 0.055, zc + dz], 0.017, 0.11, 6, 'y', 32);
+        B.at(shank, 'springs', 'frame');
+        for (const yy of [y0, y0 + 0.11]) B.disc([x, yy, zc + dz], 0.021, 0.004, 'y', 14);
+        B.line([x + 0.021, y0, zc + dz], [x + 0.021, y0 + 0.11, zc + dz], 6); B.line([x - 0.021, y0, zc + dz], [x - 0.021, y0 + 0.11, zc + dz], 6);
+      }
+
+      B.at(shank, 'ankle', 'tendon');
+      B.line([0.012, 0, zc - side * 0.03], [0.012, SHANK, zc - side * 0.03], 16); B.line([-0.012, 0, zc + side * 0.03], [-0.012, SHANK, zc + side * 0.03], 16);
+      B.at(foot, 'ankle', 'drum'); B.disc([0, 0, zc], 0.028, 0.035, 'z', 26);
+      B.at(foot, 'ankle', 'frame'); B.disc([0, 0.035, zc], 0.024, 0.06, 'z', 26);
+    }
+
+    const angles = (ph: number) => {
+      const hip = 0.36 * Math.sin(ph), swing = Math.max(0, Math.cos(ph + 0.35));
+      const knee = -(0.08 + 1.0 * swing * swing);
+      return { hip, knee, ankle: -0.55 * (hip + knee) - 0.05 };
+    };
+    const cycle = 1.7, ground = THIGH + SHANK + 0.06;
+    return {
+      id: 'legs', nodes: B.nodes, pts: B.pts,
+      names: { hip: 'Hip', transmission: 'Tendon transmission', knee: 'Knee', springs: 'Spring modules', ankle: 'Ankle' },
+      glyphs: { hip: '.:=#H#', transmission: '.:|/\\|', knee: '.ooO0@', springs: '.:zzSS', ankle: '.:^v<>', frame: '.:-=+' },
+      yMid: 0.36, height: 1.25, width: 0.75, caption: 'HELIOS · LEG V1 · WALKING', ground,
+      pose(t) {
+        const R: M[] = B.nodes.map(() => I);
+        const ph = (t / cycle) * Math.PI * 2;
+        let lowest = -1e9;
+        for (const side of [-1, 1]) {
+          const a = angles(ph + (side > 0 ? Math.PI : 0)), n = legNodes[side];
+          R[n.thigh] = Rz(a.hip); R[n.shank] = Rz(a.knee); R[n.foot] = Rz(a.ankle);
+          lowest = Math.max(lowest, Math.cos(a.hip) * THIGH + Math.cos(a.hip + a.knee) * SHANK + 0.06);
+        }
+        return { R, root: [0, ground - lowest, 0] }; // keep the stance foot on the ground
+      },
+    };
+  }
+
+  // ═══ Scene 2: HELIOS, four arms ════════════════════════════════════════════
+  const UA = 0.3, FA = 0.26, ER = 0.028; // upper arm, forearm, elbow rolling radius
+
+  function buildHelios(): Scene {
+    const B = new Builder();
+    const body = B.node(-1, [0, 0, 0]);
+    const head = B.node(body, [0, -0.06, 0]);
+
+    // Torso: shield-shaped shell, front and back, with the screen panel
+    B.at(body, 'torso', 'frame');
+    const shield = [[0.0, -0.2], [0.0, 0.2], [0.1, 0.215], [0.3, 0.16], [0.4, 0.08], [0.4, -0.08], [0.3, -0.16], [0.1, -0.215]];
+    B.polyYZ(shield, 0.085); B.polyYZ(shield, -0.085);
+    for (const [y, z] of shield) B.line([-0.085, y, z], [0.085, y, z], 8);
+    B.at(body, 'torso', 'drum');
+    B.polyYZ([[0.06, -0.11], [0.06, 0.11], [0.3, 0.11], [0.3, -0.11]], 0.092, 0.02);
+    for (let i = 1; i < 5; i++) B.line([0.092, 0.06 + i * 0.048, -0.11], [0.092, 0.06 + i * 0.048, 0.11], 10);
+
+    // Head: neck actuator + egg-shaped head with two eyes
+    B.at(head, 'head', 'actuator'); B.disc([0, 0, 0], 0.03, 0.03, 'y', 22);
+    B.at(head, 'head', 'frame'); B.ellipsoid([0, -0.115, 0], 0.07, 0.09, 0.08, 8, 17);
+    B.at(head, 'head', 'tendon'); B.ring([0.068, -0.12, -0.028], 0.011, 'x', 8); B.ring([0.068, -0.12, 0.028], 0.011, 'x', 8);
+
+    // Hip: waist actuator, topology-optimised bracket down to the lower shoulders
+    B.at(body, 'hip', 'actuator'); B.disc([0, 0.46, 0], 0.05, 0.05, 'y', 36);
+    B.at(body, 'hip', 'frame');
+    const box = [[0.41, -0.05], [0.41, 0.05], [0.5, 0.05], [0.5, -0.05]];
+    B.polyYZ(box, 0.05); B.polyYZ(box, -0.05);
+    for (const s of [-1, 1]) {
+      B.line([0, 0.5, s * 0.03], [0, 0.64, s * 0.13], 9); B.line([0.04, 0.5, s * 0.02], [0.03, 0.62, s * 0.15], 9);
+      B.line([-0.04, 0.5, s * 0.02], [-0.03, 0.62, s * 0.15], 9); B.line([0, 0.58, 0], [0, 0.6, s * 0.14], 8);
+    }
+
+    type ArmId = 'UL' | 'UR' | 'LL' | 'LR';
+    const ids: ArmId[] = ['UL', 'UR', 'LL', 'LR'];
+    const arms = {} as Record<ArmId, { side: number; upper: number; fore: number; hand: number }>;
+    const shoulders: Record<ArmId, V> = { UL: [0, 0.03, -0.26], UR: [0, 0.03, 0.26], LL: [0, 0.65, -0.16], LR: [0, 0.65, 0.16] };
+    for (const id of ids) {
+      const side = id.endsWith('L') ? -1 : 1, base = shoulders[id], rootSub = id.startsWith('U') ? 'shoulder' : 'hip';
+      const upper = B.node(body, base), fore = B.node(upper, [0, UA + 2 * ER, 0]), hand = B.node(fore, [0, FA, 0]);
+      arms[id] = { side, upper, fore, hand };
+
+      B.at(body, rootSub, 'actuator'); B.disc([base[0], base[1], base[2] - side * 0.035], 0.052, 0.06, 'z', 44); // pitch actuator
+      B.at(upper, rootSub, 'actuator'); B.disc([0, 0.035, side * 0.005], 0.042, 0.04, 'x', 30);                  // abduction actuator
+
+      // bicep: shell with the two tendon motors inside, tendons down past the elbow
+      B.at(upper, 'tendons', 'frame'); B.shell(0.07, UA - 0.035, (t) => 0.034 + 0.024 * Math.sin(Math.PI * Math.pow(t, 0.8)), 9, 13);
+      B.at(upper, 'tendons', 'actuator'); B.disc([0, 0.13, 0], 0.022, 0.03, 'z', 16); B.disc([0, 0.2, 0], 0.022, 0.03, 'z', 16);
+      B.at(upper, 'tendons', 'tendon'); B.line([0.022, 0.13, 0.008], [ER, UA, 0.008], 12); B.line([-0.022, 0.2, -0.008], [-ER, UA, -0.008], 8);
+
+      // rolling-contact elbow: one cylinder on the upper arm, one on the forearm, rolling on each other
+      B.at(upper, 'elbow', 'drum'); B.disc([0, UA, 0], ER, 0.05, 'z', 26);
+      B.at(fore, 'elbow', 'drum'); B.disc([0, 0, 0], ER, 0.05, 'z', 26);
+
+      B.at(fore, 'frame', 'frame'); B.shell(0.035, FA - 0.02, (t) => 0.037 - 0.008 * t, 7, 12);
+      B.at(fore, 'tendons', 'tendon'); B.line([ER, 0, 0.008], [0.014, FA, 0.008], 12); B.line([-ER, 0, -0.008], [-0.014, FA, -0.008], 12);
+
+      B.at(fore, 'hand', 'drum'); B.disc([0, FA, 0], 0.022, 0.02, 'y', 14);
+      B.at(hand, 'hand', 'frame');
+      const palm = [[0.02, -0.034], [0.02, 0.034], [0.085, 0.034], [0.085, -0.034]];
+      B.polyYZ(palm, 0.012, 0.012); B.polyYZ(palm, -0.012, 0.012);
+      for (let f = 0; f < 4; f++) { const z = -0.026 + f * 0.0173; B.line([0, 0.088, z], [0.012, 0.15 - Math.abs(f - 1.5) * 0.008, z], 6); }
+      B.line([0.012, 0.035, -side * 0.034], [0.035, 0.085, -side * 0.046], 6);
+    }
+
+    type ArmPose = { pitch: number; abd: number; flex: number; twist: number; hum?: number }; // hum: rotation about the upper arm's own axis
+    const phaseOf: Record<ArmId, number> = { UL: 0, UR: Math.PI, LL: Math.PI / 2, LR: (3 * Math.PI) / 2 };
+    const moves: Record<string, (t: number, id: ArmId) => ArmPose> = {
+      // drifting in microgravity, every arm swaying out of phase
+      float: (t, id) => { const p = phaseOf[id]; return { pitch: 0.25 * Math.sin(t * 0.8 + p), abd: 0.22 + 0.12 * Math.sin(t * 0.6 + p), flex: 0.45 + 0.3 * Math.sin(t * 0.9 + p), twist: 0.3 * Math.sin(t * 0.7 + p) }; },
+      // upper right arm up and waving
+      wave: (t, id) => id === 'UR'
+        ? { pitch: 0.1, abd: 1.5, hum: -Math.PI / 2, flex: 1.2 + 0.45 * Math.sin(t * 5.5), twist: 0.3 }
+        : { pitch: 0.08 * Math.sin(t + phaseOf[id]), abd: 0.12, flex: 0.25 + 0.1 * Math.sin(t * 0.8 + phaseOf[id]), twist: 0 },
+      // hand over hand along a rail in front: reach, grab, pull
+      climb: (t, id) => {
+        const c = (t * 0.45 + phaseOf[id] / (Math.PI * 2)) % 1;
+        const e = 0.5 - 0.5 * Math.cos(Math.PI * (c < 0.5 ? c * 2 : 2 - c * 2));
+        return { pitch: 0.25 + 1.25 * e, abd: 0.12, flex: 1.3 - 1.05 * e, twist: -0.4 * e };
+      },
+      // elbow curls, to show the rolling-contact elbow
+      curl: (t, id) => { const e = 0.5 - 0.5 * Math.cos(t * 2.2 + phaseOf[id]); return { pitch: 0.18, abd: 0.18, flex: 0.15 + 1.5 * e, twist: 0.8 * (e - 0.5) }; },
+    };
+
+    return {
+      id: 'helios', nodes: B.nodes, pts: B.pts,
+      names: { head: 'Head', torso: 'Torso', hip: 'Hip', shoulder: 'Shoulder', tendons: 'Bicep tendon drive', elbow: 'Rolling-contact elbow', hand: 'Wrist and hand' },
+      glyphs: { head: '.:oO0', torso: '.:-=+', hip: '.:=#H', shoulder: '.ooO0', tendons: '.:|/\\|', elbow: '.()0@', hand: '.,;:*', frame: '.:-=+' },
+      yMid: 0.47, height: 1.95, width: 1.3, caption: 'ORBIT · HELIOS · FOUR ARMS',
+      pose(t, move) {
+        const R: M[] = B.nodes.map(() => I), T: (V | null)[] = B.nodes.map(() => null);
+        const fn = moves[move] ?? moves.float;
+        R[body] = mul(Ry(0.18 * Math.sin(t * 0.25)), Rx(0.04 * Math.sin(t * 0.4)));
+        R[head] = mul(Ry(0.35 * Math.sin(t * 0.5)), Rz(0.1 * Math.sin(t * 0.7)));
+        for (const id of ids) {
+          const a = fn(t, id), A = arms[id], s = A.side;
+          R[A.upper] = mul(mul(Rx(s * a.abd), Ry(s * (a.hum ?? 0))), Rz(a.pitch));
+          // rolling contact, equal radii: the forearm cylinder's centre goes round by half the joint angle
+          const phi = a.flex / 2;
+          T[A.fore] = [2 * ER * Math.sin(phi), UA + 2 * ER * Math.cos(phi), 0];
+          R[A.fore] = Rz(a.flex);
+          R[A.hand] = mul(Ry(s * a.twist), Rz(0.2 * a.flex - 0.1));
+        }
+        return { R, T, root: [0, 0.03 * Math.sin(t * 0.5), 0] };
+      },
+    };
+  }
+
+  // ═══ Renderer ══════════════════════════════════════════════════════════════
+  function setup(root: HTMLElement) {
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const sceneBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-scene]')];
+    const moveBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-move]')];
+    const movesGroup = root.querySelector<HTMLElement>('.rg-moves')!;
+    const pauseBtn = root.querySelector<HTMLButtonElement>('.rg-pause')!;
+    const qs = new URLSearchParams(location.search);
+    const palette = PALETTES[qs.get('palette') || root.dataset.palette || 'spectrum'] ?? PALETTES.spectrum;
+
+    const scenes = [buildLegs(), buildHelios()];
+    const byId = (id: string) => scenes.findIndex((s) => s.id === id);
+    let current = Math.max(0, byId(qs.get('scene') || 'legs'));
+    let next = -1, trans = 0, sceneClock = 0;
+    const SCENE_TIME = 14, TRANS_TIME = 1.4;
+    let move = qs.get('move') || 'float';
+
+    const buf = scenes.map((s) => s.pts.map(() => ({ x: 0, y: 0, z: 0, a: 0, g: '', sub: '', kind: 'frame' as Kind })));
+    const ord = scenes.map((s) => s.pts.map((_, i) => i));
+    const scatter = scenes.map((s) => s.pts.map((_, i) => { const a = (i * 2.399963) % (Math.PI * 2), r = 0.4 + ((i * 0.618034) % 1) * 0.9; return [Math.cos(a) * r, Math.sin(a) * r * 0.8]; }));
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = reduce.matches, visible = true;
+    let w = 0, h = 0, t = 0, last: number | null = null, raf = 0;
+    let hover: string | null = null;
+    const pointer = { x: -1e4, y: -1e4, inside: false };
+    const HOME = { yaw: -Math.PI / 2 + 0.3, pitch: 0.16 };
+    const cam = { yaw: HOME.yaw, pitch: HOME.pitch, vy: 0, vp: 0 };
+    const drag = { on: false, moved: 0, x: 0, y: 0, id: -1 };
+
+    let colors = { muted: '#888', bg: '#fff', pal: palette.light };
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      const dark = document.documentElement.dataset.theme === 'dark';
+      colors = { muted: cs.getPropertyValue('--text-muted').trim(), bg: cs.getPropertyValue('--bg').trim(), pal: dark ? palette.dark : palette.light };
+      root.style.setProperty('--rg-hi', colors.pal.hi);
+    };
+    readColors();
+    new MutationObserver(() => { readColors(); requestDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    const resize = () => {
+      const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      w = r.width; h = r.height; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); requestDraw();
+    };
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) requestDraw(); }).observe(canvas);
+    document.addEventListener('visibilitychange', () => { last = null; requestDraw(); });
+    function requestDraw() { if (!raf) raf = requestAnimationFrame(draw); }
+
+    const syncButtons = () => {
+      const shown = next >= 0 ? next : current;
+      sceneBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === scenes[shown].id)));
+      moveBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.move === move)));
+      movesGroup.hidden = scenes[shown].id !== 'helios';
+    };
+    const goTo = (i: number) => { sceneClock = 0; if (i === current && next < 0) return; next = i; trans = 0; syncButtons(); requestDraw(); };
+
+    // pose and project one scene into its buffer
+    function layout(si: number, fade: number, spread: number) {
+      const S = scenes[si], B = buf[si], P = S.pose(t, move);
+      const n = S.nodes.length, Rw: M[] = new Array(n), Pw: V[] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const nd = S.nodes[i], off = P.T?.[i] ?? nd.off;
+        if (nd.parent < 0) { const r = P.root ?? [0, 0, 0]; Rw[i] = P.R[i]; Pw[i] = [off[0] + r[0], off[1] + r[1], off[2] + r[2]]; }
+        else { const pr = Rw[nd.parent], pp = Pw[nd.parent], d = app(pr, off[0], off[1], off[2]); Rw[i] = mul(pr, P.R[i]); Pw[i] = [pp[0] + d[0], pp[1] + d[1], pp[2] + d[2]]; }
+      }
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const scale = Math.min((h * 0.86) / S.height, (w * 0.95) / S.width);
+      const ox = w * 0.5, oy = h * 0.47;
+      const proj = (x: number, y: number, z: number) => {
+        const yc = y - S.yMid, x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        const y2 = yc * cp - z1 * sp, z2 = yc * sp + z1 * cp, k = 3.6 / (3.6 + z2);
+        return { x: ox + x1 * scale * k, y: oy + y2 * scale * k, z: z2 };
+      };
+      const sc = scatter[si], influence = Math.min(w, h) * 0.14;
+      let maxX = 0;
+      for (let i = 0; i < S.pts.length; i++) {
+        const m = S.pts[i], o = Pw[m.node], v = app(Rw[m.node], m.x, m.y, m.z);
+        const q = proj(o[0] + v[0], o[1] + v[1], o[2] + v[2]);
+        let x = q.x + sc[i][0] * spread * scale, y = q.y + sc[i][1] * spread * scale;
+        if (pointer.inside && !drag.on) {
+          const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1, push = Math.exp(-(d * d) / (influence * influence)) * 5;
+          x += (dx / d) * push; y += (dy / d) * push;
+        }
+        const b = B[i]; b.x = x; b.y = y; b.z = q.z; b.sub = m.sub; b.kind = m.kind;
+        const depth = Math.min(1, Math.max(0, (0.3 - q.z) / 0.6)), gl = S.glyphs[m.sub] ?? S.glyphs.frame;
+        b.g = gl[Math.min(gl.length - 1, Math.round(depth * (gl.length - 1)))];
+        b.a = (0.45 + depth * 0.55) * fade;
+        if (x > maxX) maxX = x;
+      }
+      return { proj, maxX, S };
+    }
+
+    function centroid(si: number, sub: string) {
+      let x = 0, y = 0, n = 0; for (const b of buf[si]) if (b.sub === sub) { x += b.x; y += b.y; n++; }
+      return n ? { x: x / n, y: y / n } : null;
+    }
+
+    function drawScene(si: number, focus: string | null) {
+      const B = buf[si], O = ord[si];
+      O.sort((a, b) => B[b].z - B[a].z);
+      ctx.font = `600 ${w < 560 ? 9 : 11}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const i of O) {
+        const b = B[i]; if (b.a <= 0.01) continue;
+        const on = focus && b.sub === focus;
+        ctx.globalAlpha = focus && !on ? b.a * 0.28 : b.a;
+        ctx.fillStyle = on ? colors.pal.hi : colors.pal[b.kind];
+        ctx.fillText(b.g, b.x, b.y);
+      }
+    }
+
+    function draw(now: number) {
+      raf = 0; if (!w) return;
+      const running = !paused && visible && !document.hidden;
+      const dt = running && last !== null ? Math.min(now - last, 60) / 1000 : 0;
+      last = running ? now : null;
+      t += dt;
+      if (next < 0) { sceneClock += dt; if (sceneClock > SCENE_TIME && !reduce.matches) goTo((current + 1) % scenes.length); }
+      else { trans += running ? dt / TRANS_TIME : 1; if (trans >= 1) { current = next; next = -1; trans = 0; syncButtons(); } }
+
+      if (!drag.on) { cam.yaw += cam.vy; cam.pitch += cam.vp; cam.vy *= 0.92; cam.vp *= 0.92; }
+      cam.pitch = Math.max(-0.6, Math.min(0.9, cam.pitch));
+
+      ctx.clearRect(0, 0, w, h);
+      const ease = (x: number) => x * x * (3 - 2 * x);
+      const out = next >= 0 ? ease(Math.min(1, trans * 1.6)) : 0;          // old scene scatters out
+      const inn = next >= 0 ? ease(Math.max(0, trans * 1.6 - 0.6)) : 0;    // new scene gathers in
+      const main = layout(current, 1 - out, out * 0.9);
+      const incoming = next >= 0 ? layout(next, inn, (1 - inn) * 0.9) : null;
+
+      // backgrounds: treadmill dots for the legs, slow drifting specks for HELIOS (microgravity)
+      ctx.font = `500 ${w < 560 ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = colors.muted;
+      for (const [L, f] of [[main, 1 - out], [incoming, inn]] as const) {
+        if (!L || f <= 0) continue;
+        if (L.S.ground !== undefined) {
+          const speed = (0.36 * 2 * THIGH * 0.9) / 1.7;
+          for (let row = 0; row < 3; row++) for (let i = -14; i <= 14; i++) {
+            const x = i * 0.06 - ((t * speed) % 0.06), p = L.proj(x, L.S.ground, (row - 1) * SIDE);
+            ctx.globalAlpha = 0.35 * (1 - Math.abs(i) / 15) * f; ctx.fillText(i % 4 === 0 ? '+' : '·', p.x, p.y);
+          }
+        } else {
+          for (let i = 0; i < 60; i++) {
+            const a = i * 2.399963, r = 0.45 + ((i * 0.618034) % 1) * 0.6;
+            const p = L.proj(Math.cos(a + t * 0.03) * r, L.S.yMid + Math.sin(a * 1.7) * 0.9, Math.sin(a + t * 0.03) * r);
+            ctx.globalAlpha = 0.25 * f; ctx.fillText(i % 7 === 0 ? '+' : '·', p.x, p.y);
+          }
+        }
+      }
+
+      // hover: nearest named glyph (not during a transition)
+      let best: string | null = null, bestD = 20;
+      if (pointer.inside && !drag.on && next < 0) for (const b of buf[current]) {
+        if (!(b.sub in main.S.names)) continue;
+        const d = Math.hypot(b.x - pointer.x, b.y - pointer.y); if (d < bestD) { bestD = d; best = b.sub; }
+      }
+      hover = best;
+      canvas.style.cursor = drag.on ? 'grabbing' : hover ? 'crosshair' : 'grab';
+
+      if (incoming) drawScene(next, null);
+      drawScene(current, hover);
+
+      // the hovered subsystem's name beside the robot, with a leader line
+      if (hover) {
+        const c = centroid(current, hover);
+        if (c) {
+          const label = main.S.names[hover].toUpperCase();
+          ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
+          const tw = ctx.measureText(label).width;
+          let lx = Math.min(main.maxX + 22, w - tw - 16);
+          if (lx < c.x + 12) lx = Math.max(8, c.x - tw - 40);
+          const ly = Math.min(Math.max(30, c.y), h - 46);
+          ctx.globalAlpha = 0.8; ctx.strokeStyle = colors.pal.hi; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(lx - 6, ly); ctx.stroke(); ctx.setLineDash([]);
+          ctx.globalAlpha = 1; ctx.fillStyle = colors.pal.hi; ctx.beginPath(); ctx.arc(c.x, c.y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.9; ctx.fillStyle = colors.bg; ctx.fillRect(lx - 4, ly - 9, tw + 12, 18);
+          ctx.globalAlpha = 1; ctx.fillStyle = colors.pal.hi; ctx.textAlign = 'left'; ctx.fillText(label, lx + 2, ly);
+        }
+      }
+
+      // legend + caption
+      ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+      let lx = 14;
+      for (const [k, label] of [['frame', 'FRAME'], ['actuator', 'ACTUATOR'], ['tendon', 'TENDON'], ['spring', 'SPRING'], ['drum', 'DRUM']] as const) {
+        ctx.fillStyle = colors.pal[k]; ctx.fillText('■', lx, 16); ctx.fillStyle = colors.muted; ctx.fillText(label, lx + 11, 16);
+        lx += 22 + ctx.measureText(label).width;
+      }
+      const shown = scenes[next >= 0 && inn > 0.5 ? next : current];
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(`${shown.caption}${shown.id === 'helios' ? ` · ${move.toUpperCase()}` : ''} · DRAG TO ROTATE`, 14, h - 26);
+      ctx.fillStyle = colors.pal.hi;
+      ctx.fillText(hover ? `● ${main.S.names[hover].toUpperCase()}` : '◎ HOVER A PART', 14, h - 12);
+
+      const moving = Math.abs(cam.vy) > 1e-4 || Math.abs(cam.vp) > 1e-4;
+      if (running || moving || drag.on || next >= 0) requestDraw();
+    }
+
+    // ── input ──
+    const local = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = local(e); drag.on = true; drag.moved = 0; drag.x = p.x; drag.y = p.y; drag.id = e.pointerId;
+      cam.vy = cam.vp = 0; canvas.setPointerCapture(e.pointerId); requestDraw();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = local(e); pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
+      if (drag.on && e.pointerId === drag.id) {
+        const dx = p.x - drag.x, dy = p.y - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
+        cam.vy = -dx * 0.009; cam.vp = dy * 0.006; cam.yaw += cam.vy; cam.pitch += cam.vp; drag.x = p.x; drag.y = p.y;
+      }
+      requestDraw();
+    });
+    const end = () => { if (!drag.on) return; drag.on = false; if (drag.moved < 5) cam.vy = cam.vp = 0; requestDraw(); };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', () => { pointer.inside = false; pointer.x = pointer.y = -1e4; requestDraw(); });
+    canvas.addEventListener('dblclick', () => { cam.yaw = HOME.yaw; cam.pitch = HOME.pitch; cam.vy = cam.vp = 0; requestDraw(); });
+
+    sceneBtns.forEach((b) => b.addEventListener('click', () => goTo(byId(b.dataset.scene!))));
+    moveBtns.forEach((b) => b.addEventListener('click', () => { move = b.dataset.move!; goTo(byId('helios')); syncButtons(); requestDraw(); }));
+    const setPaused = (p: boolean) => { paused = p; pauseBtn.textContent = p ? 'Play' : 'Pause'; pauseBtn.setAttribute('aria-pressed', String(p)); last = null; requestDraw(); };
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+    setPaused(paused); syncButtons(); resize();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-robot-glyphs]').forEach(setup);
+</script>
