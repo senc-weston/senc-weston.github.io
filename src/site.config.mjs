@@ -28,6 +28,7 @@ export const site = {
 export const nav = [
   { label: 'Projects', href: '/#projects' },
   { label: 'RoboBlog', href: '/blog' },
+  { label: 'About', href: '/about' },
   { label: 'CV', href: '/cv' },
 ];
 

@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import { social } from '../site.config.mjs';
+const email = social.find((s) => s.label === 'Email')?.href;
+// ── Edit freely. This page is the non-technical side. ────────────────────
+// TODO (Sencan): first draft from your CV and the Background post. Make it yours.
+---
+<Base title="About" description="About Sencan Weston, away from the robots." wide>
+  <a class="back-link" href="/">&larr; Home</a>
+  <div class="about-grid">
+    <div>
+      <header class="page-head">
+        <span class="label">About me</span>
+        <h1>Hi, I'm Sencan.</h1>
+        <p>The robots are only half of it. This is the other half.</p>
+      </header>
+
+      <div class="intro-text">
+        <p>
+          I went to school in Zürich, first at MNG Rämibühl and then at the Neue Schule Zürich for my
+          Matura. After school I waited tables for a while before starting mechanical engineering at ETH,
+          pretty much on a whim, because my friends were doing it. It turned out to be the best
+          decision I never really thought about.
+        </p>
+        <p>
+          <em>Rowing.</em> Before robots there was rowing. In 2020 our U17 eight won the Swiss
+          championships, and later I coached the U15 juniors at Rowing Club Thalwil, where my crew
+          came second at the Swiss championships. Rowing taught me most of what I know about showing
+          up every day, even when it hurts.
+        </p>
+        <p>
+          <em>Teaching.</em> Since 2021 I've been tutoring maths and physics, from Gymnasium up to
+          first-year university. Explaining something to someone else is still the best way I know to
+          actually understand it.
+        </p>
+        <p>
+          <em>Everything else.</em> I love cooking, art, travelling and working out, and I always have
+          some side project going. I speak English, German and French.
+        </p>
+      </div>
+
+      <div class="cta-row">
+        <a class="primary" href="/cv">CV →</a>
+        <a href="/blog">RoboBlog</a>
+        <a href={email}>Email</a>
+      </div>
+    </div>
+
+    <img class="about-photo" src="/images/about-me.jpg" alt="Sencan, a selfie in front of a bright red wall" width="1000" height="1250" />
+  </div>
+</Base>
