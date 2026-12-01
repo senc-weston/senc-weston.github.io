@@ -1,10 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
+import LegWalker from '../components/LegWalker.astro';
 import { getPosts } from '../lib/posts';
 import { site, projects, social } from '../site.config.mjs';
 
-const latest = (await getPosts()).slice(0, 3);
+const allPosts = await getPosts();
+const latest = allPosts.slice(0, 3);
+const springPost = allPosts.some((p) => p.id === 'series-elastic-knee') ? '/blog/series-elastic-knee' : null;
 const link = (label) => social.find((s) => s.label === label)?.href;
 const isExternal = (href) => href.startsWith('http');
 ---
@@ -17,7 +20,8 @@ const isExternal = (href) => href.startsWith('http');
   </section>
 
   <!-- ── About ──────────────────────────────────────────────────────────── -->
-  <section class="section">
+  <section class="section about-grid">
+    <div>
     <div class="intro-text">
       <p>
         <em>Building.</em> I'm a mechanical engineering student at ETH Zürich. I was the
@@ -37,6 +41,8 @@ const isExternal = (href) => href.startsWith('http');
       <a href={link('GitHub')} rel="me noopener">GitHub ↗</a>
       <a href={link('LinkedIn')} rel="me noopener">LinkedIn ↗</a>
     </div>
+    </div>
+    <LegWalker springPost={springPost} />
   </section>
 
   <!-- ── Projects ───────────────────────────────────────────────────────── -->
