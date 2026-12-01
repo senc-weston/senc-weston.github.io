@@ -48,10 +48,10 @@ const moves = [
   type Kind = 'frame' | 'actuator' | 'tendon' | 'spring' | 'drum';
   type Pal = Record<Kind | 'hi', string>;
   const PALETTES: Record<string, { light: Pal; dark: Pal }> = {
-    // default: black frames (white in dark mode), magenta actuators, blue tendons, yellow springs; orange highlight
+    // default: black frames (white in dark mode), magenta actuators, blue tendons, yellow springs; turquoise highlight
     spectrum: {
-      light: { frame: '#17181a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#8a8c91', hi: '#e2541b' },
-      dark:  { frame: '#ecebe6', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#8f9196', hi: '#fb923c' },
+      light: { frame: '#17181a', actuator: '#c0269f', tendon: '#2563eb', spring: '#d39b00', drum: '#8a8c91', hi: '#0d9488' },
+      dark:  { frame: '#ecebe6', actuator: '#f472b6', tendon: '#60a5fa', spring: '#facc15', drum: '#8f9196', hi: '#2dd4bf' },
     },
     fusion: {
       light: { frame: '#b4441b', actuator: '#77736b', tendon: '#2b2c2f', spring: '#2f6db5', drum: '#3c3d40', hi: '#1f5fd6' },

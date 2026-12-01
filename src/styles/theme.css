@@ -34,8 +34,8 @@
   --text: #17181a;
   --text-muted: #5f6166;       /* dates, captions                */
   --border: #e3e5e6;
-  --accent: #b4441b;           /* links, highlights: HELIOS orange */
-  --accent-soft: #f3e1d7;      /* tag chips, selection           */
+  --accent: #0d9488;           /* links, tags, highlights: turquoise */
+  --accent-soft: #d5f3ef;      /* tag chips, selection           */
   --button: #0d9488;           /* buttons: turquoise             */
   --button-hover: #0f766e;
   --button-text: #ffffff;
@@ -47,8 +47,8 @@
   --text: #e9e8e4;
   --text-muted: #9c9b95;
   --border: #2d2e31;
-  --accent: #f08a5d;
-  --accent-soft: #3a2419;
+  --accent: #2dd4bf;
+  --accent-soft: #123532;
   --button: #2dd4bf;
   --button-hover: #5eead4;
   --button-text: #06201d;
